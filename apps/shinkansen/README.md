@@ -19,7 +19,7 @@ vp -C apps/shinkansen run typecheck
 
 期望地址：<https://qiyuor2.github.io/labs/apps/shinkansen/>
 
-`vite.config.ts` 已设置 `base: '/labs/apps/shinkansen/'`。`ci/pages-frontend-pnpm.yml` 是对应的 GitHub Pages 工作流模板：构建后把 `dist` 暂存到站点根目录的 `apps/shinkansen/` 下再上传 Pages artifact，这样子路径才与期望地址一致。使用前需复制到 `.github/workflows/` 并把仓库 Pages 的 Source 设为 GitHub Actions（尚未启用）。
+`vite.config.ts` 已设置 `base: '/labs/apps/shinkansen/'`。GitHub Pages 工作流是 `.github/workflows/pages.yml`（模板原件在 `ci/pages-frontend-pnpm.yml`，改动时两边同步）：构建后把 `dist` 暂存到站点根目录的 `apps/shinkansen/` 下再上传 Pages artifact，这样子路径才与期望地址一致；站点根放一个跳转到本应用的页面。仓库 Pages 的 Source 已设为 GitHub Actions。
 
 ## 目录
 
@@ -41,7 +41,7 @@ apps/shinkansen/
 ├── data/shinkansen-lines.json                   # 6 条主要新干线、96 站坐标
 ├── docs/SPEC.md                                 # 前端工程化规格（组件、公式、踩坑）
 ├── prototype/index.html                         # 重构前的单文件原型，保留作参考
-├── ci/                                          # GitHub Pages 工作流模板（未启用）
+├── ci/                                          # GitHub Pages 工作流模板原件（正式文件在仓库根 .github/workflows/pages.yml）
 └── scripts/migrate-labs.sh                      # 集成包附带的目录迁移脚本（proxy-rules 的移动已在本仓库完成，见 apps/proxy-rules）
 ```
 
