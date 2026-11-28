@@ -23,11 +23,11 @@
   --bg: #e9eef3;
   --text: #1e293b;
   --heading: #0f172a;
-  --muted: #64748b;
-  --panel: rgba(255, 255, 255, 0.88);
-  --glass: rgba(255, 255, 255, 0.62);
-  --glass-border: rgba(15, 23, 42, 0.1);
-  --border: rgba(15, 23, 42, 0.1);
+  --muted: #57687c;
+  --panel: rgba(255, 255, 255, 0.94);
+  --glass: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(15, 23, 42, 0.14);
+  --border: rgba(15, 23, 42, 0.16);
   --side-bg: rgba(244, 247, 250, 0.85);
   --field-bg: rgba(255, 255, 255, 0.95);
   --field-border: rgba(15, 23, 42, 0.16);
@@ -132,12 +132,12 @@ body {
   flex-shrink: 0;
   border-radius: 9999px;
   background: var(--glass);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--field-border);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: var(--shadow);
-  color: var(--text);
-  font-size: 16px;
+  color: var(--heading);
+  font-size: 17px;
   line-height: 1;
   cursor: pointer;
 }
@@ -183,6 +183,13 @@ body {
 .pill-active {
   border-color: #38bdf8;
   background: rgba(2, 132, 199, 0.28);
+}
+
+:root[data-theme='light'] .pill-active {
+  border-color: #0284c7;
+  background: rgba(2, 132, 199, 0.16);
+  color: #075985;
+  font-weight: 600;
 }
 
 .pill-dot {
@@ -492,7 +499,7 @@ body {
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--btn-bg);
-  border: 1px solid transparent;
+  border: 1px solid var(--field-border);
   color: var(--text);
   font-size: 12px;
   cursor: pointer;
@@ -506,6 +513,7 @@ body {
 
 .btn-emerald {
   background: #059669;
+  border-color: transparent;
   color: #fff;
   font-weight: 500;
 }
@@ -516,6 +524,7 @@ body {
 
 .btn-sky {
   background: #0284c7;
+  border-color: transparent;
   color: #fff;
   font-weight: 500;
 }
@@ -661,17 +670,44 @@ body {
   color: #38bdf8;
 }
 
+/* 两条滑杆统一轨道样式，只用拇指颜色区分所属卡片，避免深浅不一致 */
 .slider {
   width: 100%;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--field-border);
+  outline: none;
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--thumb-color, #0ea5e9);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+}
+
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--thumb-color, #0ea5e9);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
 }
 
 .slider-sky {
-  accent-color: #0ea5e9;
+  --thumb-color: #0ea5e9;
 }
 
 .slider-indigo {
-  accent-color: #6366f1;
+  --thumb-color: #6366f1;
 }
 
 .speed-label {
@@ -785,6 +821,15 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #6ee7b7;
   white-space: pre;
+}
+
+/* 浅色主题下代码框改浅绿底深绿字，不再是一块突兀的黑 */
+:root[data-theme='light'] .code-box {
+  background: #f0f7f2;
+}
+
+:root[data-theme='light'] .code-box code {
+  color: #0b7a55;
 }
 
 ::-webkit-scrollbar {
