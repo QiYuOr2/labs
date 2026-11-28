@@ -16,6 +16,7 @@ vp run -r build
 
 - `apps/table-subject`：Vue 表格练习
 - `apps/ds-translate-raycast`：Raycast 翻译扩展，开发命令仍走 Raycast CLI
+- `apps/shinkansen-gps`：新干线 GPS 定位模拟脚本可视化生成器，静态原型、线路数据与重构规格，不是 Node 包
 - `userscripts/bili-comment-hide`、`userscripts/mock`：用 Vite 构建的油猴脚本
 - `userscripts/*.js`：不经过构建的单文件油猴脚本
 - `packages/shared`：共用的 Vue / DOM 工具，`vp pack` 出包

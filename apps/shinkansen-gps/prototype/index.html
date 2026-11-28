@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新干线 GPS 定位模拟脚本可视化生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .leaflet-container {
+      background: #0f172a;
+      font-family: inherit;
+    }
+    .train-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #22c55e;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .station-tooltip {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #f1f5f9;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+  <!-- Header -->
+  <header class="shrink-0 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow">
+        新幹線
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-semibold text-white leading-tight">新干线 GPS 定位模拟脚本生成器</h1>
+        <p class="text-xs text-slate-400">点击地图任意区间选择行驶方向，实时生成浏览器控制台定位接管脚本</p>
+      </div>
+    </div>
+    <div id="linePills" class="flex flex-wrap items-center gap-1.5"></div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
+    <!-- Left: Interactive Map -->
+    <section class="relative w-full h-[46vh] min-h-[340px] lg:h-full lg:flex-1 overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800">
+      <div id="map" class="w-full h-full"></div>
+
+      <!-- Top-left Active Segment Badge -->
+      <div class="absolute top-3 left-3 z-[500] pointer-events-none max-w-[calc(100%-24px)]">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 shadow-lg backdrop-blur text-xs sm:text-sm">
+          <span id="badgeDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+          <span id="badgeLine" class="font-medium text-slate-200 truncate">东海道新干线</span>
+          <span class="text-slate-500">|</span>
+          <span id="badgeSegment" class="font-semibold text-sky-300 truncate">品川 → 新横滨</span>
+        </div>
+      </div>
+
+      <!-- Bottom Map Controls -->
+      <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-[500] flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-xl backdrop-blur">
+        <button id="btnSimulate" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition cursor-pointer whitespace-nowrap">
+          ▶ 开始试跑
+        </button>
+        <button id="btnResetSim" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition cursor-pointer whitespace-nowrap">
+          重置
+        </button>
+        <div class="w-px h-4 bg-slate-700"></div>
+        <button id="btnFocusSeg" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition cursor-pointer whitespace-nowrap">
+          聚焦区间
+        </button>
+        <button id="btnFitJapan" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition cursor-pointer whitespace-nowrap">
+          全日本
+        </button>
+        <button id="btnTheme" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition cursor-pointer whitespace-nowrap">
+          切换底图
+        </button>
+      </div>
+    </section>
+
+    <!-- Right: Controls & Script Output -->
+    <aside class="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:h-full lg:overflow-y-auto p-4 space-y-4 bg-slate-950/60">
+      <!-- Card 1: Line & Segment -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-blue-500"></span>
+            线路与区间选择
+          </h2>
+          <span class="text-[11px] text-slate-400">与地图点击双向同步</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">新干线线路</label>
+            <select id="selectLine" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">相邻区间</label>
+            <select id="selectSegment" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-lg bg-slate-800/70 border border-slate-700/70 px-3 py-2.5">
+          <div>
+            <div class="text-[11px] text-slate-400">当前行驶方向</div>
+            <div id="directionText" class="text-sm font-semibold text-sky-300 mt-0.5">品川 → 新横滨</div>
+          </div>
+          <button id="btnReverse" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition cursor-pointer">
+            ⇄ 反转方向
+          </button>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">起点在线段上的位置</span>
+            <span id="ratioVal" class="text-sky-400 font-mono">10%</span>
+          </div>
+          <input id="inputRatio" type="range" min="0" max="95" step="1" value="10" class="w-full accent-sky-500 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Card 2: Speed & Motion Params -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-indigo-500"></span>
+            速度与模拟参数
+          </h2>
+          <span id="speedLabel" class="text-xs font-mono text-indigo-300">200 km/h (55.6 m/s)</span>
+        </div>
+
+        <input id="inputSpeed" type="range" min="50" max="350" step="5" value="200" class="w-full accent-indigo-500 cursor-pointer" />
+
+        <div class="grid grid-cols-4 gap-2">
+          <button data-speed="150" class="speed-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">150 km/h</button>
+          <button data-speed="200" class="speed-preset py-1.5 rounded-lg bg-indigo-600/30 border border-indigo-500 text-xs text-indigo-200 cursor-pointer">200 km/h</button>
+          <button data-speed="285" class="speed-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">285 km/h</button>
+          <button data-speed="320" class="speed-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">320 km/h</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="rounded-lg bg-slate-800/70 p-2.5 border border-slate-800">
+            <div class="text-slate-400 text-[11px]">航向角 heading</div>
+            <div id="statHeading" class="font-mono text-white font-medium mt-0.5">--</div>
+          </div>
+          <div class="rounded-lg bg-slate-800/70 p-2.5 border border-slate-800">
+            <div class="text-slate-400 text-[11px]">区间直线距离</div>
+            <div id="statDistance" class="font-mono text-white font-medium mt-0.5">--</div>
+          </div>
+          <div class="rounded-lg bg-slate-800/70 p-2.5 border border-slate-800">
+            <div class="text-slate-400 text-[11px]">起点坐标</div>
+            <div id="statCoords" class="font-mono text-white font-medium mt-0.5 truncate">--</div>
+          </div>
+        </div>
+
+        <details class="group">
+          <summary class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer select-none py-1">
+            高级选项（更新间隔 / 精度 / 自动点击按钮）
+          </summary>
+          <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">上报间隔 (ms)</label>
+              <input id="inputInterval" type="number" min="100" max="10000" step="100" value="1000" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">定位精度 accuracy (m)</label>
+              <input id="inputAccuracy" type="number" min="1" max="100" step="1" value="5" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">自动点击选择器（留空则不注入）</label>
+              <input id="inputSelector" type="text" value="#speed-button" placeholder="#speed-button" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono" />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Card 3: Generated Console Script -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-emerald-500"></span>
+            控制台模拟脚本
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="btnDownload" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition cursor-pointer">
+              下载 .js
+            </button>
+            <button id="btnCopy" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white transition cursor-pointer">
+              复制脚本
+            </button>
+          </div>
+        </div>
+
+        <pre class="rounded-lg bg-slate-950 border border-slate-800 p-3 overflow-x-auto max-h-[300px]"><code id="codeOutput" class="text-[11px] leading-relaxed font-mono text-emerald-300 whitespace-pre"></code></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const SHINKANSEN_LINES = [{"id": "tokaido", "name": "东海道新干线", "nameJa": "東海道新幹線", "color": "#3b82f6", "maxSpeed": 285, "stations": [{"name": "东京", "nameJa": "東京", "lat": 35.681236, "lng": 139.767125}, {"name": "品川", "nameJa": "品川", "lat": 35.628471, "lng": 139.73876}, {"name": "新横滨", "nameJa": "新横浜", "lat": 35.507456, "lng": 139.617585}, {"name": "小田原", "nameJa": "小田原", "lat": 35.256146, "lng": 139.155561}, {"name": "热海", "nameJa": "熱海", "lat": 35.103587, "lng": 139.077729}, {"name": "三岛", "nameJa": "三島", "lat": 35.126402, "lng": 138.910751}, {"name": "新富士", "nameJa": "新富士", "lat": 35.141935, "lng": 138.663386}, {"name": "静冈", "nameJa": "静岡", "lat": 34.97171, "lng": 138.38884}, {"name": "挂川", "nameJa": "掛川", "lat": 34.769269, "lng": 138.01485}, {"name": "滨松", "nameJa": "浜松", "lat": 34.703741, "lng": 137.734442}, {"name": "丰桥", "nameJa": "豊橋", "lat": 34.762811, "lng": 137.381651}, {"name": "三河安城", "nameJa": "三河安城", "lat": 34.96897, "lng": 137.060662}, {"name": "名古屋", "nameJa": "名古屋", "lat": 35.170915, "lng": 136.881537}, {"name": "岐阜羽岛", "nameJa": "岐阜羽島", "lat": 35.315705, "lng": 136.685593}, {"name": "米原", "nameJa": "米原", "lat": 35.314188, "lng": 136.290488}, {"name": "京都", "nameJa": "京都", "lat": 34.985849, "lng": 135.758767}, {"name": "新大阪", "nameJa": "新大阪", "lat": 34.73348, "lng": 135.500109}]}, {"id": "sanyo", "name": "山阳新干线", "nameJa": "山陽新幹線", "color": "#0ea5e9", "maxSpeed": 300, "stations": [{"name": "新大阪", "nameJa": "新大阪", "lat": 34.73348, "lng": 135.500109}, {"name": "新神户", "nameJa": "新神戸", "lat": 34.70667, "lng": 135.195511}, {"name": "西明石", "nameJa": "西明石", "lat": 34.666775, "lng": 134.960452}, {"name": "姬路", "nameJa": "姫路", "lat": 34.827366, "lng": 134.690628}, {"name": "相生", "nameJa": "相生", "lat": 34.818082, "lng": 134.474129}, {"name": "冈山", "nameJa": "岡山", "lat": 34.666398, "lng": 133.918523}, {"name": "新仓敷", "nameJa": "新倉敷", "lat": 34.564952, "lng": 133.678879}, {"name": "福山", "nameJa": "福山", "lat": 34.489265, "lng": 133.361205}, {"name": "新尾道", "nameJa": "新尾道", "lat": 34.430187, "lng": 133.189763}, {"name": "三原", "nameJa": "三原", "lat": 34.400426, "lng": 133.082534}, {"name": "东广岛", "nameJa": "東広島", "lat": 34.398365, "lng": 132.735174}, {"name": "广岛", "nameJa": "広島", "lat": 34.397714, "lng": 132.475368}, {"name": "新岩国", "nameJa": "新岩国", "lat": 34.165018, "lng": 132.150129}, {"name": "德山", "nameJa": "徳山", "lat": 34.051477, "lng": 131.802711}, {"name": "新山口", "nameJa": "新山口", "lat": 34.093332, "lng": 131.397574}, {"name": "厚狭", "nameJa": "厚狭", "lat": 34.053751, "lng": 131.158802}, {"name": "新下关", "nameJa": "新下関", "lat": 34.006171, "lng": 130.948292}, {"name": "小仓", "nameJa": "小倉", "lat": 33.886787, "lng": 130.882553}, {"name": "博多", "nameJa": "博多", "lat": 33.589728, "lng": 130.420727}]}, {"id": "tohoku", "name": "东北新干线", "nameJa": "東北新幹線", "color": "#10b981", "maxSpeed": 320, "stations": [{"name": "东京", "nameJa": "東京", "lat": 35.681236, "lng": 139.767125}, {"name": "上野", "nameJa": "上野", "lat": 35.714167, "lng": 139.777409}, {"name": "大宫", "nameJa": "大宮", "lat": 35.906295, "lng": 139.623999}, {"name": "小山", "nameJa": "小山", "lat": 36.312889, "lng": 139.806556}, {"name": "宇都宫", "nameJa": "宇都宮", "lat": 36.559066, "lng": 139.898443}, {"name": "那须盐原", "nameJa": "那須塩原", "lat": 36.931797, "lng": 140.020961}, {"name": "新白河", "nameJa": "新白河", "lat": 37.123027, "lng": 140.188735}, {"name": "郡山", "nameJa": "郡山", "lat": 37.398365, "lng": 140.388502}, {"name": "福岛", "nameJa": "福島", "lat": 37.754059, "lng": 140.45922}, {"name": "白石藏王", "nameJa": "白石蔵王", "lat": 37.994932, "lng": 140.632746}, {"name": "仙台", "nameJa": "仙台", "lat": 38.260132, "lng": 140.882438}, {"name": "古川", "nameJa": "古川", "lat": 38.570728, "lng": 140.967641}, {"name": "栗驹高原", "nameJa": "くりこま高原", "lat": 38.749572, "lng": 141.071525}, {"name": "一之关", "nameJa": "一ノ関", "lat": 38.9267, "lng": 141.1387}, {"name": "水泽江刺", "nameJa": "水沢江刺", "lat": 39.145368, "lng": 141.188641}, {"name": "北上", "nameJa": "北上", "lat": 39.282086, "lng": 141.122325}, {"name": "新花卷", "nameJa": "新花巻", "lat": 39.406332, "lng": 141.173361}, {"name": "盛冈", "nameJa": "盛岡", "lat": 39.701564, "lng": 141.136186}, {"name": "八户", "nameJa": "八戸", "lat": 40.509143, "lng": 141.431065}, {"name": "新青森", "nameJa": "新青森", "lat": 40.827564, "lng": 140.693488}]}, {"id": "joetsu", "name": "上越新干线", "nameJa": "上越新幹線", "color": "#f97316", "maxSpeed": 275, "stations": [{"name": "大宫", "nameJa": "大宮", "lat": 35.906295, "lng": 139.623999}, {"name": "熊谷", "nameJa": "熊谷", "lat": 36.139729, "lng": 139.389903}, {"name": "本庄早稻田", "nameJa": "本庄早稲田", "lat": 36.220263, "lng": 139.178652}, {"name": "高崎", "nameJa": "高崎", "lat": 36.322471, "lng": 139.012726}, {"name": "上毛高原", "nameJa": "上毛高原", "lat": 36.693105, "lng": 138.977611}, {"name": "越后汤泽", "nameJa": "越後湯沢", "lat": 36.935935, "lng": 138.809644}, {"name": "浦佐", "nameJa": "浦佐", "lat": 37.167879, "lng": 138.922833}, {"name": "长冈", "nameJa": "長岡", "lat": 37.447858, "lng": 138.853993}, {"name": "燕三条", "nameJa": "燕三条", "lat": 37.648112, "lng": 138.938989}, {"name": "新潟", "nameJa": "新潟", "lat": 37.912039, "lng": 139.061775}]}, {"id": "hokuriku", "name": "北陆新干线", "nameJa": "北陸新幹線", "color": "#8b5cf6", "maxSpeed": 260, "stations": [{"name": "高崎", "nameJa": "高崎", "lat": 36.322471, "lng": 139.012726}, {"name": "安中榛名", "nameJa": "安中榛名", "lat": 36.359618, "lng": 138.849281}, {"name": "轻井泽", "nameJa": "軽井沢", "lat": 36.342646, "lng": 138.635069}, {"name": "佐久平", "nameJa": "佐久平", "lat": 36.277867, "lng": 138.463345}, {"name": "上田", "nameJa": "上田", "lat": 36.396525, "lng": 138.250082}, {"name": "长野", "nameJa": "長野", "lat": 36.643123, "lng": 138.188688}, {"name": "饭山", "nameJa": "飯山", "lat": 36.845344, "lng": 138.359169}, {"name": "上越妙高", "nameJa": "上越妙高", "lat": 37.081111, "lng": 138.248333}, {"name": "糸鱼川", "nameJa": "糸魚川", "lat": 37.043478, "lng": 137.861754}, {"name": "黑部宇奈月温泉", "nameJa": "黒部宇奈月温泉", "lat": 36.874243, "lng": 137.481054}, {"name": "富山", "nameJa": "富山", "lat": 36.701604, "lng": 137.213245}, {"name": "新高冈", "nameJa": "新高岡", "lat": 36.726758, "lng": 137.011751}, {"name": "金泽", "nameJa": "金沢", "lat": 36.578057, "lng": 136.64866}, {"name": "小松", "nameJa": "小松", "lat": 36.401829, "lng": 136.453242}, {"name": "加贺温泉", "nameJa": "加賀温泉", "lat": 36.320497, "lng": 136.350275}, {"name": "芦原温泉", "nameJa": "芦原温泉", "lat": 36.214691, "lng": 136.235231}, {"name": "福井", "nameJa": "福井", "lat": 36.061314, "lng": 136.223357}, {"name": "敦贺", "nameJa": "敦賀", "lat": 35.64488, "lng": 136.076424}]}, {"id": "kyushu", "name": "九州新干线", "nameJa": "九州新幹線", "color": "#ef4444", "maxSpeed": 260, "stations": [{"name": "博多", "nameJa": "博多", "lat": 33.589728, "lng": 130.420727}, {"name": "新鸟栖", "nameJa": "新鳥栖", "lat": 33.370251, "lng": 130.491234}, {"name": "久留米", "nameJa": "久留米", "lat": 33.319877, "lng": 130.501564}, {"name": "筑后船小屋", "nameJa": "筑後船小屋", "lat": 33.178222, "lng": 130.491472}, {"name": "新大牟田", "nameJa": "新大牟田", "lat": 33.069546, "lng": 130.491592}, {"name": "新玉名", "nameJa": "新玉名", "lat": 32.946519, "lng": 130.573068}, {"name": "熊本", "nameJa": "熊本", "lat": 32.790392, "lng": 130.688996}, {"name": "新八代", "nameJa": "新八代", "lat": 32.518075, "lng": 130.634721}, {"name": "新水俣", "nameJa": "新水俣", "lat": 32.21242, "lng": 130.429349}, {"name": "出水", "nameJa": "出水", "lat": 32.090605, "lng": 130.35785}, {"name": "川内", "nameJa": "川内", "lat": 31.813659, "lng": 130.312516}, {"name": "鹿儿岛中央", "nameJa": "鹿児島中央", "lat": 31.583847, "lng": 130.541664}]}];
+
+    const state = {
+      lineId: 'tokaido',
+      segmentIndex: 1, // 品川 — 新横滨
+      isReversed: false,
+      startRatio: 0.1,
+      speedKmh: 200,
+      intervalMs: 1000,
+      accuracy: 5,
+      autoClickSelector: '#speed-button',
+      isSimulating: false,
+      darkMap: true,
+      simPos: null,
+      simTimer: null
+    };
+
+    // --- Math Helpers ---
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const toDeg = (rad) => (rad * 180) / Math.PI;
+
+    function calcDistanceKm(a, b) {
+      const R = 6371;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function calcHeading(a, b) {
+      const lat1 = toRad(a.lat);
+      const lat2 = toRad(b.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function headingToChinese(deg) {
+      const dirs = ['朝北', '朝东北', '朝东', '朝东南', '朝南', '朝西南', '朝西', '朝西北'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function getCurrentLine() {
+      return SHINKANSEN_LINES.find((l) => l.id === state.lineId) || SHINKANSEN_LINES[0];
+    }
+
+    function computeMotion() {
+      const line = getCurrentLine();
+      const sA = line.stations[state.segmentIndex];
+      const sB = line.stations[state.segmentIndex + 1];
+      const from = state.isReversed ? sB : sA;
+      const to = state.isReversed ? sA : sB;
+
+      const startLat = from.lat + (to.lat - from.lat) * state.startRatio;
+      const startLng = from.lng + (to.lng - from.lng) * state.startRatio;
+      const distanceKm = calcDistanceKm(from, to);
+      const headingDeg = calcHeading(from, to);
+      const directionLabel = headingToChinese(headingDeg);
+      const speedMs = state.speedKmh / 3.6;
+      const stepMeters = speedMs * (state.intervalMs / 1000);
+      const rad = toRad(headingDeg);
+      const dLat = (stepMeters * Math.cos(rad)) / 111320;
+      const dLng = (stepMeters * Math.sin(rad)) / (111320 * Math.cos(toRad(startLat)));
+
+      return {
+        line, from, to, startLat, startLng, distanceKm, headingDeg, directionLabel, speedMs, dLat, dLng
+      };
+    }
+
+    function buildScript(m) {
+      const selector = state.autoClickSelector.trim();
+      const autoClickBlock = selector
+        ? `\n  const btn = document.querySelector(${JSON.stringify(selector)});\n  if (btn && getComputedStyle(btn).display !== 'none') btn.click();`
+        : '';
+
+      return `(() => {
+  const dLat = ${m.dLat.toFixed(6)}, dLng = ${m.dLng.toFixed(6)}; // ≈${state.speedKmh} km/h，${m.directionLabel}
+  let cur = { lat: ${m.startLat.toFixed(6)}, lng: ${m.startLng.toFixed(6)} }; // ${m.line.name}：${m.from.name} → ${m.to.name}
+  const watchers = new Map();
+  let timer = null, n = 0;
+
+  const makePos = () => ({
+    coords: {
+      latitude: cur.lat, longitude: cur.lng,
+      accuracy: ${state.accuracy}, altitude: null, altitudeAccuracy: null,
+      heading: ${Math.round(m.headingDeg)}, speed: ${Number(m.speedMs.toFixed(1))}
+    },
+    timestamp: Date.now()
+  });
+
+  const geo = navigator.geolocation;
+  geo.getCurrentPosition = (ok) => setTimeout(() => ok(makePos()), 0);
+  geo.watchPosition = (ok) => {
+    const id = Math.floor(Math.random() * 1e9);
+    watchers.set(id, ok);
+    if (!timer) {
+      timer = setInterval(() => {
+        cur.lat += dLat; cur.lng += dLng; n++;
+        const p = makePos();
+        watchers.forEach(fn => fn(p));
+        if (n % 10 === 0) console.log('已模拟移动', n, '次', cur.lat.toFixed(5), cur.lng.toFixed(5));
+      }, ${state.intervalMs});
+    }
+    ok(makePos());
+    return id;
+  };
+  geo.clearWatch = (id) => watchers.delete(id);${autoClickBlock}
+  console.log('定位已接管：${m.line.name} ${m.from.name} → ${m.to.name} (${state.speedKmh} km/h)');
+})();`;
+    }
+
+    // --- Map Setup ---
+    const map = L.map('map', { zoomControl: false }).setView([35.56, 139.68], 10);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 18
+    });
+    const lightTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 18
+    });
+    darkTiles.addTo(map);
+
+    const activeLayer = L.layerGroup().addTo(map);
+    let trainMarker = null;
+
+    function drawAllLines() {
+      SHINKANSEN_LINES.forEach((line) => {
+        for (let i = 0; i < line.stations.length - 1; i++) {
+          const a = line.stations[i];
+          const b = line.stations[i + 1];
+          // Visible line
+          L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
+            color: line.color,
+            weight: 3.5,
+            opacity: 0.65
+          }).addTo(map);
+
+          // Invisible wider click hit-area
+          const hit = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
+            color: line.color,
+            weight: 16,
+            opacity: 0
+          }).addTo(map);
+
+          hit.bindTooltip(`${line.name}：${a.name} — ${b.name}`, {
+            sticky: true,
+            className: 'station-tooltip'
+          });
+
+          hit.on('click', () => {
+            stopSimulation();
+            state.lineId = line.id;
+            state.segmentIndex = i;
+            syncLineAndSegmentSelects();
+            renderAll();
+            focusCurrentSegment();
+          });
+        }
+
+        line.stations.forEach((st) => {
+          L.circleMarker([st.lat, st.lng], {
+            radius: 3.5,
+            color: '#0f172a',
+            weight: 1.5,
+            fillColor: '#f8fafc',
+            fillOpacity: 0.9
+          })
+            .bindTooltip(`${st.name} (${line.name})`, { className: 'station-tooltip' })
+            .addTo(map);
+        });
+      });
+    }
+
+    function updateActiveOverlay(m) {
+      activeLayer.clearLayers();
+      L.polyline([[m.from.lat, m.from.lng], [m.to.lat, m.to.lng]], {
+        color: '#38bdf8',
+        weight: 6,
+        opacity: 0.95
+      }).addTo(activeLayer);
+
+      L.circleMarker([m.from.lat, m.from.lng], {
+        radius: 6, color: '#fff', weight: 2, fillColor: '#22c55e', fillOpacity: 1
+      }).bindTooltip(`起点站：${m.from.name}`, { className: 'station-tooltip' }).addTo(activeLayer);
+
+      L.circleMarker([m.to.lat, m.to.lng], {
+        radius: 6, color: '#fff', weight: 2, fillColor: '#f43f5e', fillOpacity: 1
+      }).bindTooltip(`终点站：${m.to.name}`, { className: 'station-tooltip' }).addTo(activeLayer);
+
+      const pos = state.simPos || { lat: m.startLat, lng: m.startLng };
+      trainMarker = L.marker([pos.lat, pos.lng], {
+        icon: L.divIcon({
+          className: '',
+          html: '<div class="train-marker">▶</div>',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        })
+      }).addTo(activeLayer);
+    }
+
+    function focusCurrentSegment() {
+      const m = computeMotion();
+      map.fitBounds([[m.from.lat, m.from.lng], [m.to.lat, m.to.lng]], {
+        padding: [50, 50],
+        maxZoom: 12
+      });
+    }
+
+    // --- Simulation ---
+    function stopSimulation() {
+      if (state.simTimer) clearInterval(state.simTimer);
+      state.simTimer = null;
+      state.isSimulating = false;
+      state.simPos = null;
+      document.getElementById('btnSimulate').textContent = '▶ 开始试跑';
+    }
+
+    function toggleSimulation() {
+      if (state.isSimulating) {
+        stopSimulation();
+        renderAll();
+        return;
+      }
+      const m = computeMotion();
+      state.isSimulating = true;
+      state.simPos = { lat: m.startLat, lng: m.startLng };
+      document.getElementById('btnSimulate').textContent = '■ 停止试跑';
+
+      state.simTimer = setInterval(() => {
+        const curM = computeMotion();
+        state.simPos.lat += curM.dLat;
+        state.simPos.lng += curM.dLng;
+        if (trainMarker) trainMarker.setLatLng([state.simPos.lat, state.simPos.lng]);
+      }, Math.max(100, state.intervalMs));
+    }
+
+    // --- UI Sync ---
+    function initLineUI() {
+      const selectLine = document.getElementById('selectLine');
+      const pills = document.getElementById('linePills');
+      selectLine.innerHTML = '';
+      pills.innerHTML = '';
+
+      SHINKANSEN_LINES.forEach((line) => {
+        const opt = document.createElement('option');
+        opt.value = line.id;
+        opt.textContent = line.name;
+        selectLine.appendChild(opt);
+
+        const pill = document.createElement('button');
+        pill.className = 'px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center gap-1.5 cursor-pointer transition';
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${line.color}"></span>${line.name.replace('新干线', '')}`;
+        pill.onclick = () => {
+          stopSimulation();
+          state.lineId = line.id;
+          state.segmentIndex = 0;
+          syncLineAndSegmentSelects();
+          renderAll();
+          focusCurrentSegment();
+        };
+        pills.appendChild(pill);
+      });
+    }
+
+    function syncLineAndSegmentSelects() {
+      const line = getCurrentLine();
+      document.getElementById('selectLine').value = line.id;
+      const segSelect = document.getElementById('selectSegment');
+      segSelect.innerHTML = '';
+      for (let i = 0; i < line.stations.length - 1; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${line.stations[i].name} — ${line.stations[i + 1].name}`;
+        segSelect.appendChild(opt);
+      }
+      if (state.segmentIndex >= line.stations.length - 1) state.segmentIndex = 0;
+      segSelect.value = state.segmentIndex;
+    }
+
+    function renderAll() {
+      const m = computeMotion();
+      document.getElementById('badgeDot').style.background = m.line.color;
+      document.getElementById('badgeLine').textContent = m.line.name;
+      document.getElementById('badgeSegment').textContent = `${m.from.name} → ${m.to.name}`;
+      document.getElementById('directionText').textContent = `${m.from.name} → ${m.to.name}`;
+      document.getElementById('ratioVal').textContent = `${Math.round(state.startRatio * 100)}%`;
+      document.getElementById('speedLabel').textContent = `${state.speedKmh} km/h (${m.speedMs.toFixed(1)} m/s)`;
+      document.getElementById('statHeading').textContent = `${Math.round(m.headingDeg)}° ${m.directionLabel}`;
+      document.getElementById('statDistance').textContent = `${m.distanceKm.toFixed(1)} km`;
+      document.getElementById('statCoords').textContent = `${m.startLat.toFixed(4)}, ${m.startLng.toFixed(4)}`;
+
+      // Pure textContent rendering to avoid any HTML injection issues
+      document.getElementById('codeOutput').textContent = buildScript(m);
+      updateActiveOverlay(m);
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('selectLine').addEventListener('change', (e) => {
+      stopSimulation();
+      state.lineId = e.target.value;
+      state.segmentIndex = 0;
+      syncLineAndSegmentSelects();
+      renderAll();
+      focusCurrentSegment();
+    });
+
+    document.getElementById('selectSegment').addEventListener('change', (e) => {
+      stopSimulation();
+      state.segmentIndex = Number(e.target.value);
+      renderAll();
+      focusCurrentSegment();
+    });
+
+    document.getElementById('btnReverse').addEventListener('click', () => {
+      stopSimulation();
+      state.isReversed = !state.isReversed;
+      renderAll();
+    });
+
+    document.getElementById('inputRatio').addEventListener('input', (e) => {
+      stopSimulation();
+      state.startRatio = Number(e.target.value) / 100;
+      renderAll();
+    });
+
+    document.getElementById('inputSpeed').addEventListener('input', (e) => {
+      state.speedKmh = Number(e.target.value);
+      renderAll();
+    });
+
+    document.querySelectorAll('.speed-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.speedKmh = Number(btn.dataset.speed);
+        document.getElementById('inputSpeed').value = state.speedKmh;
+        renderAll();
+      });
+    });
+
+    document.getElementById('inputInterval').addEventListener('input', (e) => {
+      state.intervalMs = Math.max(100, Number(e.target.value) || 1000);
+      renderAll();
+    });
+
+    document.getElementById('inputAccuracy').addEventListener('input', (e) => {
+      state.accuracy = Math.max(1, Number(e.target.value) || 5);
+      renderAll();
+    });
+
+    document.getElementById('inputSelector').addEventListener('input', (e) => {
+      state.autoClickSelector = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('btnSimulate').addEventListener('click', toggleSimulation);
+    document.getElementById('btnResetSim').addEventListener('click', () => {
+      stopSimulation();
+      renderAll();
+    });
+    document.getElementById('btnFocusSeg').addEventListener('click', focusCurrentSegment);
+    document.getElementById('btnFitJapan').addEventListener('click', () => {
+      map.setView([36.2, 137.8], 6);
+    });
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      state.darkMap = !state.darkMap;
+      if (state.darkMap) {
+        map.removeLayer(lightTiles);
+        darkTiles.addTo(map);
+      } else {
+        map.removeLayer(darkTiles);
+        lightTiles.addTo(map);
+      }
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      const code = document.getElementById('codeOutput').textContent;
+      await navigator.clipboard.writeText(code);
+      const btn = document.getElementById('btnCopy');
+      btn.textContent = '已复制 ✓';
+      setTimeout(() => (btn.textContent = '复制脚本'), 1500);
+    });
+
+    document.getElementById('btnDownload').addEventListener('click', () => {
+      const m = computeMotion();
+      const code = document.getElementById('codeOutput').textContent;
+      const blob = new Blob([code], { type: 'application/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shinkansen-${m.line.id}-${m.from.name}-${m.to.name}.js`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Init
+    drawAllLines();
+    initLineUI();
+    syncLineAndSegmentSelects();
+    renderAll();
+    focusCurrentSegment();
+    window.addEventListener('resize', () => map.invalidateSize());
+    setTimeout(() => map.invalidateSize(), 200);
+  </script>
+</body>
+</html>
