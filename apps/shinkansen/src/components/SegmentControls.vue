@@ -55,7 +55,7 @@ function onRatioInput(e: Event) {
         <div class="field-label">当前行驶方向</div>
         <div class="direction-text">{{ motion.from.name }} → {{ motion.to.name }}</div>
       </div>
-      <button class="btn btn-sky" type="button" @click="reverseDirection">⇄ 反转方向</button>
+      <button class="btn" type="button" @click="reverseDirection">⇄ 反转方向</button>
     </div>
 
     <div>
