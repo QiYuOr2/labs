@@ -247,7 +247,12 @@ function updateActiveOverlay() {
 function focusCurrentSegment() {
   if (!map) return;
   const m = motion.value;
-  const bounds = new LngLatBounds([m.from.lng, m.from.lat], [m.to.lng, m.to.lat]);
+  // LngLatBounds 的双点构造不做角点归一化，from/to 谁在西南不固定，
+  // 必须像 fitJapan 一样用 extend 扩展，否则范围会反掉、相机飞到世界尺度。
+  const bounds = new LngLatBounds([m.from.lng, m.from.lat], [m.from.lng, m.from.lat]).extend([
+    m.to.lng,
+    m.to.lat,
+  ]);
   map.resize();
   map.fitBounds(bounds, { padding: 50, maxZoom: 12 });
 }
