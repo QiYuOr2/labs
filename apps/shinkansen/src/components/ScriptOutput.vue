@@ -5,6 +5,8 @@ import { scriptFileName } from '../lib/script';
 
 const { generatedScript, motion } = useSimulation();
 
+// 脚本默认折叠，点小按钮展开（移动端 sheet 里尤其占地方）
+const expanded = ref(false);
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -42,15 +44,26 @@ function downloadScript() {
   <div class="card">
     <div class="card-head">
       <h2 class="card-title"><span class="title-bar bar-emerald"></span>控制台模拟脚本</h2>
+      <button
+        class="btn script-toggle"
+        type="button"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        {{ expanded ? '收起 ▴' : '展开脚本 ▾' }}
+      </button>
+    </div>
+
+    <div v-show="expanded" class="script-body">
       <div class="output-actions">
         <button class="btn" type="button" @click="downloadScript">下载 .js</button>
         <button class="btn btn-emerald" type="button" @click="copyScript">
           {{ copied ? '已复制 ✓' : '复制脚本' }}
         </button>
       </div>
-    </div>
 
-    <!-- 纯文本渲染，禁止正则高亮拼 HTML（SPEC 踩坑 3） -->
-    <pre class="code-box"><code>{{ generatedScript }}</code></pre>
+      <!-- 纯文本渲染，禁止正则高亮拼 HTML（SPEC 踩坑 3） -->
+      <pre class="code-box"><code>{{ generatedScript }}</code></pre>
+    </div>
   </div>
 </template>
