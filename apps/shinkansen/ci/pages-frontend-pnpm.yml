@@ -1,11 +1,15 @@
 name: Build & Deploy Shinkansen GPS (Frontend) to GitHub Pages
 
+# 使用前复制为 .github/workflows/pages.yml，
+# 并把仓库 Settings -> Pages -> Source 设为 GitHub Actions。
+
 on:
   push:
     branches: ["main"]
     paths:
-      - "apps/shinkansen-gps/**"
+      - "apps/shinkansen/**"
       - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -28,7 +32,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -37,15 +41,19 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        working-directory: apps/shinkansen-gps
         run: pnpm install --frozen-lockfile
 
+      # vite.config.ts 已设置 base: '/labs/apps/shinkansen/'
       - name: Build
-        working-directory: apps/shinkansen-gps
-        env:
-          # 如果在 vite.config.ts 中读取 VITE_BASE，可保留此变量
-          VITE_BASE: /labs/
-        run: pnpm build
+        run: pnpm --filter @labs/shinkansen build
+
+      # 期望地址是子路径 /labs/apps/shinkansen/，
+      # 所以把 dist 暂存到站点根的 apps/shinkansen/ 下再上传，
+      # 不能直接把 dist 当作站点根。
+      - name: Stage site
+        run: |
+          mkdir -p _site/apps/shinkansen
+          cp -r apps/shinkansen/dist/. _site/apps/shinkansen/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -53,7 +61,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "apps/shinkansen-gps/dist"
+          path: "_site"
 
   deploy:
     environment:
