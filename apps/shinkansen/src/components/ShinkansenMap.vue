@@ -15,6 +15,8 @@ import {
   BASEMAP_STYLES,
   coverOutsideJapan,
   ensureMapWorker,
+  preferCjkLabels,
+  simplifyBasemap,
   type BasemapName,
 } from '../lib/basemap';
 
@@ -106,6 +108,9 @@ function activeGeoJSON(): FeatureCollection {
 
 function addAppLayers() {
   if (!map) return;
+  // 底图只留最低限度的标识，地名优先中日文（tabi 同款处理）
+  simplifyBasemap(map);
+  preferCjkLabels(map);
   // 先铺日本国外遮罩，自有图层都画在它上面
   coverOutsideJapan(map);
   if (!map.getSource(SEGMENTS_SOURCE)) {
