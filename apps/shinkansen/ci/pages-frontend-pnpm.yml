@@ -1,0 +1,81 @@
+name: Build & Deploy Shinkansen GPS (Frontend) to GitHub Pages
+
+# 已复制为 .github/workflows/pages.yml 并启用，改动时两边同步。
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/shinkansen/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 不要写 version：根目录 package.json 已有 packageManager (pnpm@10.34.9)，
+      # 两边都写 pnpm/action-setup 会报 Multiple versions of pnpm specified。
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # vite.config.ts 已设置 base: '/labs/apps/shinkansen/'
+      - name: Build
+        run: pnpm --filter @labs/shinkansen build
+
+      # 期望地址是子路径 /labs/apps/shinkansen/，
+      # 所以把 dist 暂存到站点根的 apps/shinkansen/ 下再上传，
+      # 不能直接把 dist 当作站点根。
+      - name: Stage site
+        run: |
+          mkdir -p _site/apps/shinkansen
+          cp -r apps/shinkansen/dist/. _site/apps/shinkansen/
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>labs</title>
+          <meta http-equiv="refresh" content="0; url=./apps/shinkansen/">
+          <p><a href="./apps/shinkansen/">apps/shinkansen</a></p>
+          HTML
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
