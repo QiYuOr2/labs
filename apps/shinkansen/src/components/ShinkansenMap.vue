@@ -11,7 +11,12 @@ import {
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSimulation } from '../composables/useSimulation';
 import { SHINKANSEN_LINES } from '../data/lines';
-import { BASEMAP_STYLES, ensureMapWorker, type BasemapName } from '../lib/basemap';
+import {
+  BASEMAP_STYLES,
+  coverOutsideJapan,
+  ensureMapWorker,
+  type BasemapName,
+} from '../lib/basemap';
 
 const { motion, isSimulating, simPos, toggleSimulation, stopSimulation, selectSegment } =
   useSimulation();
@@ -101,6 +106,8 @@ function activeGeoJSON(): FeatureCollection {
 
 function addAppLayers() {
   if (!map) return;
+  // 先铺日本国外遮罩，自有图层都画在它上面
+  coverOutsideJapan(map);
   if (!map.getSource(SEGMENTS_SOURCE)) {
     map.addSource(SEGMENTS_SOURCE, { type: 'geojson', data: segmentsGeoJSON() });
   }
@@ -191,32 +198,38 @@ function addAppLayers() {
       },
     });
   }
+}
 
+/** 标记在地图 load 后创建，先 setLngLat 再 addTo（tabi 的顺序）。 */
+function createMarkers() {
+  if (!map || trainMarker) return;
+  const m = motion.value;
+
+  const trainEl = document.createElement('div');
+  trainEl.className = 'train-marker';
+  trainEl.textContent = '▶';
+  const pos = simPos.value ?? { lat: m.startLat, lng: m.startLng };
+  trainMarker = new Marker({ element: trainEl }).setLngLat([pos.lng, pos.lat]).addTo(map);
+
+  const arrowEl = document.createElement('div');
+  arrowEl.className = 'direction-arrow-wrap';
+  const inner = document.createElement('span');
+  inner.className = 'direction-arrow';
+  inner.textContent = '▲';
+  arrowEl.appendChild(inner);
+  arrowMarker = new Marker({ element: arrowEl })
+    .setLngLat([(m.from.lng + m.to.lng) / 2, (m.from.lat + m.to.lat) / 2])
+    .addTo(map);
   updateMarkers();
 }
 
 function updateMarkers() {
-  if (!map) return;
+  if (!map || !trainMarker || !arrowMarker) return;
   const m = motion.value;
 
-  if (!trainMarker) {
-    const el = document.createElement('div');
-    el.className = 'train-marker';
-    el.textContent = '▶';
-    trainMarker = new Marker({ element: el }).addTo(map);
-  }
   const pos = simPos.value ?? { lat: m.startLat, lng: m.startLng };
   trainMarker.setLngLat([pos.lng, pos.lat]);
 
-  if (!arrowMarker) {
-    const el = document.createElement('div');
-    el.className = 'direction-arrow-wrap';
-    const inner = document.createElement('span');
-    inner.className = 'direction-arrow';
-    inner.textContent = '▲';
-    el.appendChild(inner);
-    arrowMarker = new Marker({ element: el }).addTo(map);
-  }
   const midLat = (m.from.lat + m.to.lat) / 2;
   const midLng = (m.from.lng + m.to.lng) / 2;
   arrowMarker.setLngLat([midLng, midLat]);
@@ -235,17 +248,15 @@ function focusCurrentSegment() {
   if (!map) return;
   const m = motion.value;
   const bounds = new LngLatBounds([m.from.lng, m.from.lat], [m.to.lng, m.to.lat]);
+  map.resize();
   map.fitBounds(bounds, { padding: 50, maxZoom: 12 });
 }
 
 function fitJapan() {
-  map?.fitBounds(
-    [
-      [129.5, 31.5],
-      [142.0, 42.0],
-    ],
-    { padding: 24 },
-  );
+  if (!map) return;
+  const bounds = new LngLatBounds([129.5, 31.5], [129.5, 31.5]).extend([142.0, 42.0]);
+  map.resize();
+  map.fitBounds(bounds, { padding: 24 });
 }
 
 function toggleBasemap() {
@@ -271,7 +282,10 @@ onMounted(() => {
   });
   map.addControl(new NavigationControl(), 'top-right');
   map.on('style.load', addAppLayers);
-  map.on('load', focusCurrentSegment);
+  map.on('load', () => {
+    createMarkers();
+    focusCurrentSegment();
+  });
 
   map.on('click', 'segments-hit', (e) => {
     const feature = e.features?.[0];
