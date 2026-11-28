@@ -1,151 +1,258 @@
 <script setup lang="ts">
-import L from 'leaflet';
+import type { Feature, FeatureCollection } from 'geojson';
+import {
+  LngLatBounds,
+  Map as MlMap,
+  Marker,
+  NavigationControl,
+  Popup,
+  type GeoJSONSource,
+} from 'maplibre-gl';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSimulation } from '../composables/useSimulation';
 import { SHINKANSEN_LINES } from '../data/lines';
+import { BASEMAP_STYLES, ensureMapWorker, type BasemapName } from '../lib/basemap';
 
 const { motion, isSimulating, simPos, toggleSimulation, stopSimulation, selectSegment } =
   useSimulation();
 
 const mapEl = ref<HTMLElement | null>(null);
-const darkMap = ref(true);
+const basemap = ref<BasemapName>('liberty');
 
-let map: L.Map | null = null;
-let darkTiles: L.TileLayer | null = null;
-let lightTiles: L.TileLayer | null = null;
-let activeLayer: L.LayerGroup | null = null;
-let trainMarker: L.Marker | null = null;
-let resizeObserver: ResizeObserver | null = null;
+let map: MlMap | null = null;
+let trainMarker: Marker | null = null;
+let arrowMarker: Marker | null = null;
+let hoverPopup: Popup | null = null;
 
-function drawAllLines() {
-  if (!map) return;
+const SEGMENTS_SOURCE = 'segments';
+const STATIONS_SOURCE = 'stations';
+const ACTIVE_SOURCE = 'active-segment';
+
+function segmentsGeoJSON(): FeatureCollection {
+  const features: Feature[] = [];
   SHINKANSEN_LINES.forEach((line) => {
     for (let i = 0; i < line.stations.length - 1; i++) {
       const a = line.stations[i];
       const b = line.stations[i + 1];
-      L.polyline(
-        [
-          [a.lat, a.lng],
-          [b.lat, b.lng],
-        ],
-        { color: line.color, weight: 3.5, opacity: 0.65 },
-      ).addTo(map!);
-
-      // 透明宽线扩大点击热区（SPEC：weight 16）
-      const hit = L.polyline(
-        [
-          [a.lat, a.lng],
-          [b.lat, b.lng],
-        ],
-        { color: line.color, weight: 16, opacity: 0 },
-      ).addTo(map!);
-      hit.bindTooltip(`${line.name}：${a.name} — ${b.name}`, {
-        sticky: true,
-        className: 'station-tooltip',
-      });
-      hit.on('click', () => {
-        selectSegment(line.id, i);
-        focusCurrentSegment();
+      features.push({
+        type: 'Feature',
+        properties: {
+          lineId: line.id,
+          segmentIndex: i,
+          color: line.color,
+          label: `${line.name}：${a.name} — ${b.name}`,
+        },
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [a.lng, a.lat],
+            [b.lng, b.lat],
+          ],
+        },
       });
     }
+  });
+  return { type: 'FeatureCollection', features };
+}
 
+function stationsGeoJSON(): FeatureCollection {
+  const features: Feature[] = [];
+  SHINKANSEN_LINES.forEach((line) => {
     line.stations.forEach((st) => {
-      L.circleMarker([st.lat, st.lng], {
-        radius: 3.5,
-        color: '#0f172a',
-        weight: 1.5,
-        fillColor: '#f8fafc',
-        fillOpacity: 0.9,
-      })
-        .bindTooltip(`${st.name} (${line.name})`, { className: 'station-tooltip' })
-        .addTo(map!);
+      features.push({
+        type: 'Feature',
+        properties: { label: `${st.name} (${line.name})` },
+        geometry: { type: 'Point', coordinates: [st.lng, st.lat] },
+      });
     });
   });
+  return { type: 'FeatureCollection', features };
+}
+
+function activeGeoJSON(): FeatureCollection {
+  const m = motion.value;
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { kind: 'line' },
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [m.from.lng, m.from.lat],
+            [m.to.lng, m.to.lat],
+          ],
+        },
+      },
+      {
+        type: 'Feature',
+        properties: { kind: 'from', label: `起点站：${m.from.name}` },
+        geometry: { type: 'Point', coordinates: [m.from.lng, m.from.lat] },
+      },
+      {
+        type: 'Feature',
+        properties: { kind: 'to', label: `终点站：${m.to.name}` },
+        geometry: { type: 'Point', coordinates: [m.to.lng, m.to.lat] },
+      },
+    ],
+  };
+}
+
+function addAppLayers() {
+  if (!map) return;
+  if (!map.getSource(SEGMENTS_SOURCE)) {
+    map.addSource(SEGMENTS_SOURCE, { type: 'geojson', data: segmentsGeoJSON() });
+  }
+  if (!map.getSource(STATIONS_SOURCE)) {
+    map.addSource(STATIONS_SOURCE, { type: 'geojson', data: stationsGeoJSON() });
+  }
+  if (!map.getSource(ACTIVE_SOURCE)) {
+    map.addSource(ACTIVE_SOURCE, { type: 'geojson', data: activeGeoJSON() });
+  }
+
+  if (!map.getLayer('segments-line')) {
+    map.addLayer({
+      id: 'segments-line',
+      type: 'line',
+      source: SEGMENTS_SOURCE,
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': 3.5,
+        'line-opacity': 0.65,
+      },
+    });
+  }
+  // 透明宽线扩大点击热区（SPEC：weight 16）
+  if (!map.getLayer('segments-hit')) {
+    map.addLayer({
+      id: 'segments-hit',
+      type: 'line',
+      source: SEGMENTS_SOURCE,
+      paint: {
+        'line-color': '#000000',
+        'line-width': 16,
+        'line-opacity': 0,
+      },
+    });
+  }
+  if (!map.getLayer('stations-dot')) {
+    map.addLayer({
+      id: 'stations-dot',
+      type: 'circle',
+      source: STATIONS_SOURCE,
+      paint: {
+        'circle-radius': 3.5,
+        'circle-color': '#f8fafc',
+        'circle-opacity': 0.9,
+        'circle-stroke-color': '#0f172a',
+        'circle-stroke-width': 1.5,
+      },
+    });
+  }
+  if (!map.getLayer('active-line')) {
+    map.addLayer({
+      id: 'active-line',
+      type: 'line',
+      source: ACTIVE_SOURCE,
+      filter: ['==', ['get', 'kind'], 'line'],
+      paint: {
+        'line-color': '#38bdf8',
+        'line-width': 6,
+        'line-opacity': 0.95,
+      },
+    });
+  }
+  if (!map.getLayer('active-from')) {
+    map.addLayer({
+      id: 'active-from',
+      type: 'circle',
+      source: ACTIVE_SOURCE,
+      filter: ['==', ['get', 'kind'], 'from'],
+      paint: {
+        'circle-radius': 6,
+        'circle-color': '#22c55e',
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    });
+  }
+  if (!map.getLayer('active-to')) {
+    map.addLayer({
+      id: 'active-to',
+      type: 'circle',
+      source: ACTIVE_SOURCE,
+      filter: ['==', ['get', 'kind'], 'to'],
+      paint: {
+        'circle-radius': 6,
+        'circle-color': '#f43f5e',
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    });
+  }
+
+  updateMarkers();
+}
+
+function updateMarkers() {
+  if (!map) return;
+  const m = motion.value;
+
+  if (!trainMarker) {
+    const el = document.createElement('div');
+    el.className = 'train-marker';
+    el.textContent = '▶';
+    trainMarker = new Marker({ element: el }).addTo(map);
+  }
+  const pos = simPos.value ?? { lat: m.startLat, lng: m.startLng };
+  trainMarker.setLngLat([pos.lng, pos.lat]);
+
+  if (!arrowMarker) {
+    const el = document.createElement('div');
+    el.className = 'direction-arrow-wrap';
+    const inner = document.createElement('span');
+    inner.className = 'direction-arrow';
+    inner.textContent = '▲';
+    el.appendChild(inner);
+    arrowMarker = new Marker({ element: el }).addTo(map);
+  }
+  const midLat = (m.from.lat + m.to.lat) / 2;
+  const midLng = (m.from.lng + m.to.lng) / 2;
+  arrowMarker.setLngLat([midLng, midLat]);
+  const inner = arrowMarker.getElement().querySelector<HTMLElement>('.direction-arrow');
+  if (inner) inner.style.transform = `rotate(${Math.round(m.headingDeg)}deg)`;
 }
 
 function updateActiveOverlay() {
-  if (!map || !activeLayer) return;
-  const m = motion.value;
-  activeLayer.clearLayers();
-
-  L.polyline(
-    [
-      [m.from.lat, m.from.lng],
-      [m.to.lat, m.to.lng],
-    ],
-    { color: '#38bdf8', weight: 6, opacity: 0.95 },
-  ).addTo(activeLayer);
-
-  L.circleMarker([m.from.lat, m.from.lng], {
-    radius: 6,
-    color: '#fff',
-    weight: 2,
-    fillColor: '#22c55e',
-    fillOpacity: 1,
-  })
-    .bindTooltip(`起点站：${m.from.name}`, { className: 'station-tooltip' })
-    .addTo(activeLayer);
-
-  L.circleMarker([m.to.lat, m.to.lng], {
-    radius: 6,
-    color: '#fff',
-    weight: 2,
-    fillColor: '#f43f5e',
-    fillOpacity: 1,
-  })
-    .bindTooltip(`终点站：${m.to.name}`, { className: 'station-tooltip' })
-    .addTo(activeLayer);
-
-  // 区间中点的方向箭头，按航向角旋转
-  const midLat = (m.from.lat + m.to.lat) / 2;
-  const midLng = (m.from.lng + m.to.lng) / 2;
-  L.marker([midLat, midLng], {
-    interactive: false,
-    icon: L.divIcon({
-      className: '',
-      html: `<div class="direction-arrow" style="transform: rotate(${Math.round(m.headingDeg)}deg)">▲</div>`,
-      iconSize: [18, 18],
-      iconAnchor: [9, 9],
-    }),
-  }).addTo(activeLayer);
-
-  const pos = simPos.value ?? { lat: m.startLat, lng: m.startLng };
-  trainMarker = L.marker([pos.lat, pos.lng], {
-    icon: L.divIcon({
-      className: '',
-      html: '<div class="train-marker">▶</div>',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
-    }),
-  }).addTo(activeLayer);
+  if (!map) return;
+  const src = map.getSource(ACTIVE_SOURCE) as GeoJSONSource | undefined;
+  src?.setData(activeGeoJSON());
+  updateMarkers();
 }
 
 function focusCurrentSegment() {
   if (!map) return;
   const m = motion.value;
-  map.fitBounds(
-    [
-      [m.from.lat, m.from.lng],
-      [m.to.lat, m.to.lng],
-    ],
-    { padding: [50, 50], maxZoom: 12 },
-  );
+  const bounds = new LngLatBounds([m.from.lng, m.from.lat], [m.to.lng, m.to.lat]);
+  map.fitBounds(bounds, { padding: 50, maxZoom: 12 });
 }
 
 function fitJapan() {
-  map?.setView([36.2, 137.8], 6);
+  map?.fitBounds(
+    [
+      [129.5, 31.5],
+      [142.0, 42.0],
+    ],
+    { padding: 24 },
+  );
 }
 
 function toggleBasemap() {
-  if (!map || !darkTiles || !lightTiles) return;
-  darkMap.value = !darkMap.value;
-  if (darkMap.value) {
-    map.removeLayer(lightTiles);
-    darkTiles.addTo(map);
-  } else {
-    map.removeLayer(darkTiles);
-    lightTiles.addTo(map);
-  }
+  if (!map) return;
+  basemap.value = basemap.value === 'liberty' ? 'positron' : 'liberty';
+  // setStyle 后自有图层会被清掉，style.load 时由监听重新 addAppLayers
+  map.setStyle(BASEMAP_STYLES[basemap.value]);
 }
 
 function resetSimulation() {
@@ -155,39 +262,59 @@ function resetSimulation() {
 
 onMounted(() => {
   if (!mapEl.value) return;
-  map = L.map(mapEl.value, { zoomControl: false }).setView([35.56, 139.68], 10);
-  L.control.zoom({ position: 'topright' }).addTo(map);
-
-  darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    maxZoom: 18,
+  ensureMapWorker();
+  map = new MlMap({
+    container: mapEl.value,
+    style: BASEMAP_STYLES[basemap.value],
+    center: [139.68, 35.56],
+    zoom: 9,
   });
-  lightTiles = L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 18 },
-  );
-  darkTiles.addTo(map);
-  activeLayer = L.layerGroup().addTo(map);
+  map.addControl(new NavigationControl(), 'top-right');
+  map.on('style.load', addAppLayers);
+  map.on('load', focusCurrentSegment);
 
-  drawAllLines();
-  updateActiveOverlay();
-  focusCurrentSegment();
+  map.on('click', 'segments-hit', (e) => {
+    const feature = e.features?.[0];
+    if (!feature) return;
+    const lineId = String(feature.properties?.lineId ?? '');
+    const segmentIndex = Number(feature.properties?.segmentIndex ?? 0);
+    selectSegment(lineId, segmentIndex);
+    focusCurrentSegment();
+  });
 
-  // SPEC 踩坑：容器尺寸变化时必须 invalidateSize
-  resizeObserver = new ResizeObserver(() => map?.invalidateSize());
-  resizeObserver.observe(mapEl.value);
-  setTimeout(() => map?.invalidateSize(), 200);
+  map.on('mouseenter', 'segments-hit', () => {
+    if (map) map.getCanvas().style.cursor = 'pointer';
+  });
+  map.on('mouseleave', 'segments-hit', () => {
+    if (map) map.getCanvas().style.cursor = '';
+    hoverPopup?.remove();
+  });
+  map.on('mousemove', 'segments-hit', (e) => {
+    const feature = e.features?.[0];
+    const label = feature?.properties?.label;
+    if (!map || typeof label !== 'string') return;
+    if (!hoverPopup) {
+      hoverPopup = new Popup({
+        closeButton: false,
+        closeOnClick: false,
+        className: 'station-popup',
+      });
+    }
+    hoverPopup.setLngLat(e.lngLat).setText(label).addTo(map);
+  });
 });
 
 onUnmounted(() => {
-  resizeObserver?.disconnect();
+  hoverPopup?.remove();
+  trainMarker?.remove();
+  arrowMarker?.remove();
   map?.remove();
   map = null;
 });
 
 watch(motion, updateActiveOverlay);
 watch(simPos, (pos) => {
-  if (pos && trainMarker) trainMarker.setLatLng([pos.lat, pos.lng]);
+  if (pos && trainMarker) trainMarker.setLngLat([pos.lng, pos.lat]);
 });
 </script>
 

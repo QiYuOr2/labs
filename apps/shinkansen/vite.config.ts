@@ -6,4 +6,6 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   base: '/labs/apps/shinkansen/',
   plugins: [vue()],
+  // maplibre-gl 本身体积大，单独成块且无法再拆，放宽告警阈值（tabi 同款处理）
+  build: { chunkSizeWarningLimit: 2000 },
 });

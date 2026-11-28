@@ -29,7 +29,7 @@ apps/shinkansen/
 ├── src/
 │   ├── App.vue                                  # 顶栏（线路标签）+ 地图 + 右侧面板
 │   ├── components/
-│   │   ├── ShinkansenMap.vue                    # Leaflet 地图：区间点击、当前区间高亮、方向箭头、试跑、底图切换
+│   │   ├── ShinkansenMap.vue                    # MapLibre 地图（OpenFreeMap 底图）：区间点击、当前区间高亮、方向箭头、试跑、底图切换
 │   │   ├── SegmentControls.vue                  # 线路/区间选择、反转方向、起点位置
 │   │   ├── SpeedAndOptions.vue                  # 速度、高级选项、计算结果展示
 │   │   └── ScriptOutput.vue                     # 脚本生成、复制、下载 .js
