@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import ScriptOutput from './components/ScriptOutput.vue';
 import SegmentControls from './components/SegmentControls.vue';
 import ShinkansenMap from './components/ShinkansenMap.vue';
@@ -7,6 +8,20 @@ import { useSimulation } from './composables/useSimulation';
 import { SHINKANSEN_LINES } from './data/lines';
 
 const { config, selectLine } = useSimulation();
+
+// 主题：index.html 的内联脚本已按 localStorage / 系统偏好设好 data-theme，这里只负责切换
+type Theme = 'dark' | 'light';
+const theme = ref<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme.value;
+  try {
+    localStorage.setItem('shinkansen-theme', theme.value);
+  } catch {
+    // 隐私模式等场景下存不下就算了
+  }
+}
 </script>
 
 <template>
@@ -32,6 +47,14 @@ const { config, selectLine } = useSimulation();
           {{ line.name.replace('新干线', '') }}
         </button>
       </div>
+      <button
+        type="button"
+        class="theme-toggle"
+        :title="theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'"
+        @click="toggleTheme"
+      >
+        {{ theme === 'dark' ? '☀' : '☾' }}
+      </button>
     </header>
 
     <main class="workspace">
