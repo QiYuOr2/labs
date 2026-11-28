@@ -1,7 +1,6 @@
 name: Build & Deploy Shinkansen GPS (Frontend) to GitHub Pages
 
-# 使用前复制为 .github/workflows/pages.yml，
-# 并把仓库 Settings -> Pages -> Source 设为 GitHub Actions。
+# 已复制为 .github/workflows/pages.yml 并启用，改动时两边同步。
 
 on:
   push:
@@ -54,6 +53,13 @@ jobs:
         run: |
           mkdir -p _site/apps/shinkansen
           cp -r apps/shinkansen/dist/. _site/apps/shinkansen/
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>labs</title>
+          <meta http-equiv="refresh" content="0; url=./apps/shinkansen/">
+          <p><a href="./apps/shinkansen/">apps/shinkansen</a></p>
+          HTML
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
