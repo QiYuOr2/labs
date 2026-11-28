@@ -1451,7 +1451,7 @@ func humanSize(n int64) string {
 	}
 }
 
-const defaultProfileURL = "https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/clients/quantumultx.conf"
+const defaultProfileURL = "https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/clients/quantumultx.conf"
 
 // Handler is the Vercel function entry. Quantumult X calls /api/qx?url=...
 func Handler(w http.ResponseWriter, r *http.Request) {

@@ -155,7 +155,7 @@ func validateCaseFold(lines []string) error {
 	return nil
 }
 
-// FindRoot locates this module from cwd, a parent directory, or a proxy-rules child.
+// FindRoot locates this module from cwd, a parent directory, or the apps/proxy-rules child of the repo root.
 func FindRoot(cwd string) (string, error) {
 	dir, err := filepath.Abs(cwd)
 	if err != nil {
@@ -165,7 +165,7 @@ func FindRoot(cwd string) (string, error) {
 		if isModuleRoot(dir) {
 			return dir, nil
 		}
-		nested := filepath.Join(dir, "proxy-rules")
+		nested := filepath.Join(dir, "apps", "proxy-rules")
 		if nested != dir && isModuleRoot(nested) {
 			return nested, nil
 		}
@@ -175,7 +175,7 @@ func FindRoot(cwd string) (string, error) {
 		}
 		dir = parent
 	}
-	return "", errors.New("找不到 config/all.ini，请在 proxy-rules 目录或仓库根目录运行")
+	return "", errors.New("找不到 config/all.ini，请在 apps/proxy-rules 目录或仓库根目录运行")
 }
 
 func isModuleRoot(dir string) bool {
@@ -330,7 +330,7 @@ func validateAI(lines []string, cfg Config) error {
 			aiRules = append(aiRules, rule)
 		}
 	}
-	if len(aiRules) != 1 || !strings.Contains(aiRules[0].Rest, "proxy-rules/rules/ai.list") {
+	if len(aiRules) != 1 || !strings.Contains(aiRules[0].Rest, "apps/proxy-rules/rules/ai.list") {
 		return errors.New("AI 规则只能指向仓库里的 rules/ai.list")
 	}
 	for _, rule := range cfg.Rules {

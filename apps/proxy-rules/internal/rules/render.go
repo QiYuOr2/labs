@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const rawBase = "https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/"
+const rawBase = "https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/"
 
 const (
 	fileFlClash      = "clients/flclash.js"
@@ -84,12 +84,12 @@ func Same(root string, files map[string]string) error {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) {
-				return fmt.Errorf("%s 还没生成。推送后 Action 会生成；本地预览可运行 go -C proxy-rules run ./cmd/render", name)
+				return fmt.Errorf("%s 还没生成。推送后 Action 会生成；本地预览可运行 go -C apps/proxy-rules run ./cmd/render", name)
 			}
 			return fmt.Errorf("读取 %s: %w", name, err)
 		}
 		if !bytes.Equal(data, []byte(body)) {
-			return fmt.Errorf("%s 和源文件不一致。推送后 Action 会生成；本地预览可运行 go -C proxy-rules run ./cmd/render", name)
+			return fmt.Errorf("%s 和源文件不一致。推送后 Action 会生成；本地预览可运行 go -C apps/proxy-rules run ./cmd/render", name)
 		}
 	}
 	return nil

@@ -13,7 +13,7 @@ import (
 
 const (
 	flBanner              = "// 分流名单已写入 config.rules，不再使用远程 rule-providers。\n"
-	defaultFlclashProfile = "https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/clients/flclash.js"
+	defaultFlclashProfile = "https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/clients/flclash.js"
 )
 
 type flSpec struct {

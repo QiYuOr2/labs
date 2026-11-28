@@ -6,10 +6,10 @@
 
 推到 `main` 之前，这些静态链接是 404：
 
-- FlClash 覆写脚本：`https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/clients/flclash.js`
+- FlClash 覆写脚本：`https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/clients/flclash.js`
 - FlClash 本地扩展：`clients/flclash.local.js`。它把 AI 名单写死在脚本里，从本地文件导入，不走 URL。
-- Quantumult X 配置：`https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/clients/quantumultx.conf`
-- Shadowrocket 配置：`https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/clients/shadowrocket.conf`
+- Quantumult X 配置：`https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/clients/quantumultx.conf`
+- Shadowrocket 配置：`https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/clients/shadowrocket.conf`
 
 这是独立的 Go module，需要 Go 1.24 或更新版本，不要加进 pnpm workspace。
 
@@ -30,8 +30,8 @@
 
 `clients/flclash.local.js` 是同一份脚本的本地版本，区别只在 AI：`rules/ai.list` 直接写进脚本，不再走远程 RULE-SET。改完 `rules/ai.list` 立即生效，不用等 GitHub Action 生成，也不用等客户端的名单缓存过期。
 
-1. 先在 `proxy-rules` 目录跑 `go run ./cmd/render`，把 `rules/ai.list` 写进这个文件。
-2. FlClash 配置，扩展，脚本，从本地文件导入 `proxy-rules/clients/flclash.local.js`，再关联到配置。
+1. 先在 `apps/proxy-rules` 目录跑 `go run ./cmd/render`，把 `rules/ai.list` 写进这个文件。
+2. FlClash 配置，扩展，脚本，从本地文件导入 `apps/proxy-rules/clients/flclash.local.js`，再关联到配置。
 3. 只在需要试新域名时用它。长期照旧用远端的 `flclash.js`，那样改名单只需要推送，不用重新导入。
 
 其他名单仍是远程。它和 `flclash.js` 一样只换策略组、规则和 `mode`，不改节点，不打开 `allow-lan`。
@@ -67,7 +67,7 @@ GitHub Actions 不能接这个请求。它只在推送后生成静态文件。�
 
 换浏览器时把上次的密钥贴进「更新」面板的第二个输入框，再点「保存密钥」。用页面上「忘记密钥」可以清掉本机存的这一份。
 
-1. Vercel 项目 `proxy-rules` 连接这个仓库，Root Directory 是 `proxy-rules`。不要用仓库根目录，`go.mod` 在这一层。
+1. Vercel 项目 `proxy-rules` 连接这个仓库，Root Directory 是 `apps/proxy-rules`。不要用仓库根目录，`go.mod` 在这一层。
 2. Framework Preset 是 Other。入口是 `api/qx.go`，路由是 `/api/qx`。不要选 Go Server，这里没有 `main.go` 或 `cmd/server/main.go`。
 3. 部署完成后，在 Quantumult X 里把下面的地址作为完整配置下载，不要加到节点订阅：
 
@@ -160,11 +160,11 @@ Action 用仓库自带的 `GITHUB_TOKEN` 推送，这个推送不会再次触发
 只想在推送前本地看一眼：
 
 ```shell
-go -C proxy-rules test ./...
-go -C proxy-rules run ./cmd/render
-go -C proxy-rules run ./cmd/check
+go -C apps/proxy-rules test ./...
+go -C apps/proxy-rules run ./cmd/render
+go -C apps/proxy-rules run ./cmd/check
 ```
 
-已经在 `proxy-rules` 目录时，去掉 `-C proxy-rules`。`render -check` 只比较，不写文件。
+已经在 `apps/proxy-rules` 目录时，去掉 `-C apps/proxy-rules`。`render -check` 只比较，不写文件。
 
 `check` 会确认策略组都能对上、没有自己引用自己、AI 组仍是固定的那一行、Unbreak 在广告前面、哔哩哔哩在国内媒体前面，以及仓库里没有机场订阅或公共转换地址。

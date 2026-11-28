@@ -7,7 +7,7 @@ import (
 )
 
 // aiListPrefix is the rule source the local FlClash script inlines.
-const aiListPrefix = "proxy-rules/rules/ai.list"
+const aiListPrefix = "apps/proxy-rules/rules/ai.list"
 
 // parseAITypes reads rules/ai.list into a type list, such as DOMAIN-SUFFIX or DOMAIN.
 // The rule source only carries SUFFIX, DOMAIN, and IP-CIDR forms. Everything else

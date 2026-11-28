@@ -205,7 +205,7 @@ func TestFlClashScript(t *testing.T) {
 		}
 	}
 	provider := ruleProviders[aiID].(map[string]any)
-	if !strings.Contains(provider["url"].(string), "proxy-rules/rules/ai.list") {
+	if !strings.Contains(provider["url"].(string), "apps/proxy-rules/rules/ai.list") {
 		t.Fatalf("AI provider = %#v", provider)
 	}
 
@@ -449,7 +449,7 @@ func TestFlClashLocalInlinesAI(t *testing.T) {
 	providers := out["rule-providers"].(map[string]any)
 	for _, provider := range providers {
 		url, _ := provider.(map[string]any)["url"].(string)
-		if strings.Contains(url, "proxy-rules/rules/ai.list") {
+		if strings.Contains(url, "apps/proxy-rules/rules/ai.list") {
 			t.Fatalf("local script still wants the remote AI list: %s", url)
 		}
 	}

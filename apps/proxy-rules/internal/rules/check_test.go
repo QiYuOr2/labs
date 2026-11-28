@@ -196,7 +196,7 @@ func validINI() string {
 		";ruleset=🚫 广告拦截,https://example.com/AdRules.list,86400",
 		"ruleset=🎯 全球直连,https://example.com/Unbreak.list,86400",
 		"ruleset=🚫 广告拦截,https://example.com/BanAD.list,86400",
-		"ruleset=🤖 AI,https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/rules/ai.list,86400",
+		"ruleset=🤖 AI,https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/rules/ai.list,86400",
 		"ruleset=📺 哔哩哔哩,https://example.com/Bilibili.list,86400",
 		"ruleset=🌏 国内媒体,https://example.com/ChinaMedia.list,86400",
 		aiGroupLine,

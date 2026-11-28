@@ -42,7 +42,7 @@ apps/shinkansen/
 ├── docs/SPEC.md                                 # 前端工程化规格（组件、公式、踩坑）
 ├── prototype/index.html                         # 重构前的单文件原型，保留作参考
 ├── ci/                                          # GitHub Pages 工作流模板（未启用）
-└── scripts/migrate-labs.sh                      # 集成包附带的目录迁移脚本（未执行，proxy-rules 未移动）
+└── scripts/migrate-labs.sh                      # 集成包附带的目录迁移脚本（proxy-rules 的移动已在本仓库完成，见 apps/proxy-rules）
 ```
 
 ## 与原型的对应关系

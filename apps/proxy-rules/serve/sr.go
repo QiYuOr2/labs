@@ -13,7 +13,7 @@ import (
 
 const (
 	srBanner          = "# 分流名单已展开进 [Rule]，策略沿用原来的 RULE-SET。\n"
-	defaultSRProfile  = "https://raw.githubusercontent.com/QiYuOr2/labs/main/proxy-rules/clients/shadowrocket.conf"
+	defaultSRProfile  = "https://raw.githubusercontent.com/QiYuOr2/labs/main/apps/proxy-rules/clients/shadowrocket.conf"
 	defaultPublicBase = "https://proxy-rules.vercel.app"
 	profileTTL        = 10 * time.Minute
 )
