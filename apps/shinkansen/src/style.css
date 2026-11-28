@@ -42,6 +42,10 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -49,6 +53,19 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
+  /* 页面本身不橡皮筋、不被拖动；拖拽只属于地图 */
+  overscroll-behavior: none;
+}
+
+/* 浮层控件不选中文字，避免拖动时选区乱跳 */
+.header,
+.line-pills,
+.map-controls,
+.map-badge,
+.sheet-handle,
+.sheet-mini {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .app {
@@ -146,23 +163,19 @@ body {
   order: 3;
   flex: 1 1 100%;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  overflow-x: auto;
   padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.line-pills::-webkit-scrollbar {
-  display: none;
+  /* 浮层内不横向拖动：放不下就换行 */
+  touch-action: pan-y;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
+  padding: 5px 9px;
   border-radius: 9999px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
@@ -386,7 +399,7 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  height: 26px;
+  height: 30px;
   margin: 0 -14px;
   cursor: grab;
   touch-action: none;
@@ -408,6 +421,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* 只允许上下滑动，滚动不传导到页面 */
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .sheet-mini {
@@ -432,7 +448,7 @@ body {
 
 /* 收起态：只剩横条 + 一行摘要 */
 .app.sheet-collapsed .side {
-  height: calc(80px + env(safe-area-inset-bottom));
+  height: calc(86px + env(safe-area-inset-bottom));
 }
 
 .app.sheet-collapsed .sheet-body {
@@ -444,12 +460,18 @@ body {
 }
 
 .app.sheet-collapsed .map-controls {
-  bottom: calc(104px + env(safe-area-inset-bottom));
+  bottom: calc(110px + env(safe-area-inset-bottom));
 }
 
 @media (max-width: 1023px) {
   .app.sheet-collapsed .maplibregl-ctrl-bottom-right {
-    bottom: calc(96px + env(safe-area-inset-bottom));
+    bottom: calc(102px + env(safe-area-inset-bottom));
+  }
+
+  /* 代码框在移动端换行显示，不横向拖动 */
+  .code-box code {
+    white-space: pre-wrap;
+    word-break: break-all;
   }
 }
 
@@ -868,6 +890,28 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* 脚本入口做隐蔽：无标题，只在卡片右上角留一个低调的小按钮 */
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 4px 6px;
+}
+
+.btn-ghost:hover {
+  background: transparent;
+  color: var(--heading);
+}
+
+.script-card {
+  gap: 0;
+}
+
+.script-head {
+  justify-content: flex-end;
 }
 
 .script-body {

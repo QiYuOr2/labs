@@ -41,16 +41,16 @@ function downloadScript() {
 </script>
 
 <template>
-  <div class="card">
-    <div class="card-head">
-      <h2 class="card-title"><span class="title-bar bar-emerald"></span>控制台模拟脚本</h2>
+  <div class="card script-card">
+    <div class="card-head script-head">
       <button
-        class="btn script-toggle"
+        class="btn btn-ghost"
         type="button"
         :aria-expanded="expanded"
+        title="控制台模拟脚本"
         @click="expanded = !expanded"
       >
-        {{ expanded ? '收起 ▴' : '展开脚本 ▾' }}
+        {{ expanded ? '收起 ▴' : '脚本 ▾' }}
       </button>
     </div>
 
