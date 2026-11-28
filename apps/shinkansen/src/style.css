@@ -170,8 +170,8 @@ body {
   height: 100%;
 }
 
-.leaflet-container {
-  background: #0f172a;
+.maplibregl-map {
+  background: #dfe7ee;
   font-family: inherit;
 }
 
@@ -190,21 +190,31 @@ body {
   font-size: 13px;
 }
 
+.direction-arrow-wrap {
+  line-height: 0;
+  pointer-events: none;
+}
+
 .direction-arrow {
-  color: #38bdf8;
+  display: inline-block;
+  color: #0284c7;
   font-size: 14px;
   line-height: 18px;
   text-align: center;
-  text-shadow: 0 0 6px rgba(2, 6, 23, 0.9);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
 }
 
-.station-tooltip {
+.station-popup .maplibregl-popup-content {
   background: rgba(15, 23, 42, 0.92);
   border: 1px solid rgba(148, 163, 184, 0.3);
   color: #f1f5f9;
   font-size: 12px;
-  padding: 2px 6px;
+  padding: 4px 8px;
   border-radius: 4px;
+}
+
+.station-popup .maplibregl-popup-tip {
+  display: none;
 }
 
 .map-badge {
