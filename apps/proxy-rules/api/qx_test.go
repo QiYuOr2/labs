@@ -1025,7 +1025,7 @@ func TestRegenEndpointNarrowsToOne(t *testing.T) {
 	})
 	t.Cleanup(func() { serve.SetLister(nil) })
 
-	req := httptest.NewRequest(http.MethodGet, "/api/regenerate?client=qx&id="+idB, nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/qx?regen=1&client=qx&id="+idB, nil)
 	req.Header.Set("X-List-Password", "s3cret-pass")
 	rec := httptest.NewRecorder()
 	Handler(rec, req)

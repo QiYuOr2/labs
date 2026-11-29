@@ -1592,7 +1592,12 @@ func profileURL() string {
 func clientFrom(r *http.Request) string {
 	// The path wins: /api/regenerate and /api/list also accept a ?client= to
 	// narrow their work, and that query must not turn them into a plain client.
+	// /api/regenerate is rewritten to /api/qx?regen=1 in vercel.json, so the
+	// regen flag survives as a query param even though the path is /api/qx.
 	path := strings.TrimSuffix(r.URL.Path, "/")
+	if strings.TrimSpace(r.URL.Query().Get("regen")) != "" {
+		return "regen"
+	}
 	switch {
 	case strings.HasSuffix(path, "/api/list"):
 		return "list"

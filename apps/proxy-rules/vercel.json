@@ -3,7 +3,8 @@
   "rewrites": [
     { "source": "/api/sr", "destination": "/api/qx?client=sr" },
     { "source": "/api/flclash", "destination": "/api/qx?client=flclash" },
-    { "source": "/api/list", "destination": "/api/qx?client=list" }
+    { "source": "/api/list", "destination": "/api/qx?client=list" },
+    { "source": "/api/regenerate", "destination": "/api/qx?regen=1" }
   ],
   "functions": {
     "api/qx.go": {
