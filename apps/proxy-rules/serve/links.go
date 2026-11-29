@@ -26,25 +26,18 @@ type MergeOrder struct {
 	LoopbackToken string // reflected_routes / loopback-address / tun:
 }
 
-// Regenerate rebuilds a stored merged config from its own server/DNS lines plus
-// the current rules, so a link keeps its address but picks up new rules.
-// Nothing new is pulled from the network beyond the maintained profile and
-// rule lists the builder already downloads.
-//
-// splitUpload keeps everything from the first server line up to (not
-// including) the first DNS marker, so the tun loopback the builder appends
-// later is dropped and re-added fresh. The fingerprint is that slice; when it
-// already appears at the head of the freshly built body the config is current
-// and stored is returned unchanged.
+// Regenerate rebuilds a stored merged config against the current rules and
+// returns the body to write back. It always returns the freshly built body
+// whenever the stored file yields a rebuildable upload slice, so any change in
+// the maintained profile (dns, general, reflected_routes/tun loopback) or rule
+// set is picked up even when the node block itself did not move. The bool
+// reports whether a write is needed; it is false only when there is nothing to
+// rebuild (no server block) or the rebuilt body is byte-for-byte identical.
 func Regenerate(stored, rebuilt string, order MergeOrder) (string, bool) {
-	fingerprint := splitUpload(stored, order)
-	if fingerprint == "" {
+	if StoredUpload(stored, order) == "" {
 		return stored, false
 	}
-	if strings.HasPrefix(strings.TrimLeft(rebuilt, "\n"), strings.TrimLeft(fingerprint, "\n")) {
-		return stored, false
-	}
-	if strings.Contains(rebuilt, "\n"+fingerprint+"\n") {
+	if normalize(stored) == normalize(rebuilt) {
 		return stored, false
 	}
 	return rebuilt, true
@@ -75,7 +68,9 @@ func splitUpload(body string, order MergeOrder) string {
 		}
 	}
 	if start < 0 {
-		start = 0
+		// No server tag and no DNS marker: this is not a merged config with a
+		// rebuildable node block, so there is nothing to slice.
+		return ""
 	}
 	end := len(lines)
 	// The first blank line after the server block ends the upload. Taking the

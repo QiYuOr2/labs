@@ -508,23 +508,30 @@ func TestParseListFixesCIDRFamily(t *testing.T) {
 func TestRegenerateDetectsFreshVersusStale(t *testing.T) {
 	order := RegenerateOrder("qx")
 	stored := "[dns]\nno-system\n[policy]\nstatic=a, direct\n[server_local]\ntrojan=example.com:443, password=pwd, tag=日本\n\n[filter_remote]\n[filter_local]\nfinal, direct\n"
-	// Same upload (server_local block) rebuilt with the new tun line: the
-	// stored upload slice is the same once re-embedded, so it is treated as
-	// current and left untouched.
-	same := "[dns]\nno-system\n[server_local]\ntrojan=example.com:443, password=pwd, tag=日本\n\n"
-	_ = same
 	if got := StoredUpload(stored, order); got != "[server_local]\ntrojan=example.com:443, password=pwd, tag=日本" {
 		t.Fatalf("stored upload slice = %q", got)
 	}
-	// A rebuilt body that begins with the same server block reads as fresh.
-	fresh := stored + "\n[general]\n"
-	if _, changed := Regenerate(stored, fresh, order); changed {
-		t.Fatal("matching server block should be fresh")
+	// Byte-identical rebuild writes nothing.
+	if _, changed := Regenerate(stored, stored, order); changed {
+		t.Fatal("identical body should not need a write")
 	}
-	// A rebuilt body whose server block differs is stale and replaces stored.
+	// The critical case: the node block is unchanged but the profile gained a
+	// general-section line ([general] reflected_routes). It must still write,
+	// otherwise an old link never gets the SideStore loopback.
+	profileGrew := "[general]\nreflected_routes = 10.7.0.1/32\n" + stored
+	body, changed := Regenerate(stored, profileGrew, order)
+	if !changed || body != profileGrew {
+		t.Fatalf("general-section change must write, got changed=%v", changed)
+	}
+	// A rebuilt body whose server block differs also replaces stored.
 	stale := "[server_local]\ntrojan=example.com:8443, tag=日本 2\n\n[filter_remote]\n[filter_local]\nfinal, direct\n"
-	body, changed := Regenerate(stored, stale, order)
+	body, changed = Regenerate(stored, stale, order)
 	if !changed || body != stale {
 		t.Fatalf("expected update, got changed=%v body=%q", changed, body)
+	}
+	// No rebuildable server block: nothing to do.
+	noUpload := "[dns]\nno-system\n[filter_local]\nfinal, direct\n"
+	if _, changed := Regenerate(noUpload, stale, order); changed {
+		t.Fatal("body without a server block should not be rewritten")
 	}
 }

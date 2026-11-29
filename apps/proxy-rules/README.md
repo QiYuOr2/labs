@@ -63,7 +63,7 @@ SideStore 侧：Settings → Connection Config 里把 Use Local VPN 关掉，Dev
 
 ## 重新生成链接
 
-「已生成的链接」里每一行右侧都有「重新生成」,点了只用最新规则重写**这一条**：地址不变，节点保留，只在该条规则或规则派生的段有变化时才写回，其它行不受影响。它复用列表密码（`LIST_PASSWORD`），没有密码时会先要求输入。
+「已生成的链接」里每一行右侧都有「重新生成」,点了就用最新规则重新生成**这一条**并写回：地址不变，节点保留，`[general]`、DNS、分流、策略组都换成当前版本（包括 `reflected_routes`、`tun.loopback-address` 这类新加的段），其它行不受影响。它复用列表密码（`LIST_PASSWORD`），没有密码时会先要求输入。只有内容与已存的完全一致才显示「已是最新」，否则一律写回。
 
 接口是 `GET /api/regenerate?client=qx|sr|flclash&id=<32 位>`,只重写这一条。两个参数都省略时才会重写整个列表（方便命令行用）。返回 `{scanned, updated, skipped, failed, results}`,单条时 `scanned` 为 0 表示这条链接不在了。
 
