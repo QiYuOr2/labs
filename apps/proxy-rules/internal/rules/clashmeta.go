@@ -43,6 +43,32 @@ var clashUDPTypes = []string{
 // WebRTC STUN port, 5349 is STUN/TURN over TLS.
 var clashStunPorts = []string{"3478", "19302", "5349"}
 
+// SideStore (and other AltStore-derived sideload tools) point at a fake device
+// IP on the TUN interface and let LocalDevVPN loop that address back to the
+// device. Mainstream proxies can now replace LocalDevVPN by looping the same
+// address, so the generated configs cover every client outlet:
+//
+//	Clash / mihomo   tun.loopback-address [10.7.0.1]
+//	Quantumult X     [general] reflected_routes = 10.7.0.1/32
+//	Shadowrocket     no switch; the tun addresses are routed back as-is
+//
+// The value is a /32 or a bare host on purpose: Surge/Loon take the same
+// address through an IP-Rewrite module and are not generated here.
+const (
+	sideStoreLoopbackAddr = "10.7.0.1"
+	sideStoreReflectRoute = sideStoreLoopbackAddr + "/32"
+)
+
+// SideStoreLoopback is the bare address written into Clash tun.loopback-address.
+func SideStoreLoopback() string {
+	return sideStoreLoopbackAddr
+}
+
+// SideStoreReflectRoute is the 10.7.0.1/32 form used by Quantumult X.
+func SideStoreReflectRoute() string {
+	return sideStoreReflectRoute
+}
+
 // Addresses that must keep a real answer: LAN names, captive-portal checks,
 // and time sync. STUN names are intentionally absent so they stay inside
 // fake-ip and follow the routing rules.
@@ -149,6 +175,9 @@ func ClashTun() map[string]any {
 		"strict-route":          true,
 		"dns-hijack":            []string{"any:53", "tcp://any:53"},
 		"dns-mode":              "hijack",
+		// SideStore refreshes its signature through LocalDevVPN by dialing
+		// 10.7.0.1 on the tun. Looping that address back replaces the VPN.
+		"loopback-address": []string{sideStoreLoopbackAddr},
 		"route-exclude-address": []string{
 			"192.168.0.0/16",
 			"10.0.0.0/8",

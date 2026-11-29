@@ -17,6 +17,98 @@ type LinkInfo struct {
 	Size       int64  `json:"size"`
 }
 
+// MergeOrder is the order merged configs place their server line, DNS and the
+// tun-level loopback. Regenerate relies on it to slice a stored file back into
+// "the part that came from the upload" and "the part that came from here".
+type MergeOrder struct {
+	ServerTag     string // server_local (qx) / [Proxy] / proxies:
+	DNSMarker     string // [dns] / dns: / dns-server =
+	LoopbackToken string // reflected_routes / loopback-address / tun:
+}
+
+// Regenerate rebuilds a stored merged config from its own server/DNS lines plus
+// the current rules, so a link keeps its address but picks up new rules.
+// Nothing new is pulled from the network beyond the maintained profile and
+// rule lists the builder already downloads.
+//
+// splitUpload keeps everything from the first server line up to (not
+// including) the first DNS marker, so the tun loopback the builder appends
+// later is dropped and re-added fresh. The fingerprint is that slice; when it
+// already appears at the head of the freshly built body the config is current
+// and stored is returned unchanged.
+func Regenerate(stored, rebuilt string, order MergeOrder) (string, bool) {
+	fingerprint := splitUpload(stored, order)
+	if fingerprint == "" {
+		return stored, false
+	}
+	if strings.HasPrefix(strings.TrimLeft(rebuilt, "\n"), strings.TrimLeft(fingerprint, "\n")) {
+		return stored, false
+	}
+	if strings.Contains(rebuilt, "\n"+fingerprint+"\n") {
+		return stored, false
+	}
+	return rebuilt, true
+}
+
+// StoredUpload returns the part of a stored merged file that came from the
+// original upload (server lines up to the first DNS marker). Regenerate feeds
+// this slice back to the builder so nodes survive while rules are refreshed.
+func StoredUpload(stored string, order MergeOrder) string {
+	return splitUpload(stored, order)
+}
+
+func splitUpload(body string, order MergeOrder) string {
+	lines := strings.Split(normalize(body), "\n")
+	start := -1
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if order.ServerTag != "" {
+			if trimmed == order.ServerTag {
+				start = i
+				break
+			}
+			continue
+		}
+		if order.DNSMarker != "" && strings.HasPrefix(trimmed, order.DNSMarker) {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		start = 0
+	}
+	end := len(lines)
+	// The first blank line after the server block ends the upload. Taking the
+	// first DNS marker instead would, for qx, start on the [dns] header and end
+	// on the blank line after it, dropping server_local.
+	for i := start + 1; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) == "" {
+			end = i
+			break
+		}
+	}
+	// Trim any trailing blanks the slice collected.
+	for end > start && strings.TrimSpace(lines[end-1]) == "" {
+		end--
+	}
+	if end <= start {
+		return ""
+	}
+	return strings.Join(lines[start:end], "\n")
+}
+
+// RegenerateOrder returns the markers Regenerate should slice on for a client.
+func RegenerateOrder(client string) MergeOrder {
+	switch client {
+	case "sr":
+		return MergeOrder{ServerTag: "[Proxy]", DNSMarker: "[General]"}
+	case "flclash":
+		return MergeOrder{ServerTag: "proxies:", DNSMarker: "dns:"}
+	default:
+		return MergeOrder{ServerTag: "[server_local]", DNSMarker: "[dns]"}
+	}
+}
+
 // ClientLabel is the human-readable name for a stored client key.
 func ClientLabel(client string) string {
 	switch client {

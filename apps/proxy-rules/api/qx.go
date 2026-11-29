@@ -20,6 +20,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/QiYuOr2/labs/proxy-rules/internal/rules"
 	"github.com/QiYuOr2/labs/proxy-rules/pkg/qxleak"
 	"github.com/QiYuOr2/labs/proxy-rules/serve"
 )
@@ -341,16 +342,22 @@ func ensureQXGeneral(config string, withParser bool) (string, error) {
 func ensureQXGeneralLines(lines []string) []string {
 	hasFallback := false
 	hasExclusion := false
+	hasReflect := false
 	for _, line := range lines {
 		switch qxOptionKey(line) {
 		case "fallback_udp_policy":
 			hasFallback = true
 		case "dns_exclusion_list":
 			hasExclusion = true
+		case "reflected_routes":
+			hasReflect = true
 		}
 	}
 	if !hasFallback {
 		lines = append(lines, "fallback_udp_policy=reject")
+	}
+	if !hasReflect {
+		lines = append(lines, "reflected_routes = "+rules.SideStoreReflectRoute())
 	}
 	if !hasExclusion {
 		lines = append(lines, "dns_exclusion_list = "+qxleak.QuantumultXDNSExclusion())
@@ -361,15 +368,18 @@ func ensureQXGeneralLines(lines []string) []string {
 func qxGeneralMissingLeak(config string) bool {
 	hasFallback := false
 	hasExclusion := false
+	hasReflect := false
 	for _, line := range sectionLines(config, "general") {
 		switch qxOptionKey(line) {
 		case "fallback_udp_policy":
 			hasFallback = true
 		case "dns_exclusion_list":
 			hasExclusion = true
+		case "reflected_routes":
+			hasReflect = true
 		}
 	}
-	return !hasFallback || !hasExclusion
+	return !hasFallback || !hasExclusion || !hasReflect
 }
 
 func qxParserLines(config string) []string {
@@ -1462,6 +1472,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleList(w, r)
 		return
 	}
+	if client == "regen" {
+		handleRegenerate(w, r)
+		return
+	}
 	switch client {
 	case "qx", "sr", "flclash":
 	default:
@@ -1592,6 +1606,8 @@ func clientFrom(r *http.Request) string {
 	switch {
 	case strings.HasSuffix(path, "/api/list"):
 		return "list"
+	case strings.HasSuffix(path, "/api/regenerate"):
+		return "regen"
 	case strings.HasSuffix(path, "/api/sr"):
 		return "sr"
 	case strings.HasSuffix(path, "/api/flclash"):
@@ -1602,6 +1618,114 @@ func clientFrom(r *http.Request) string {
 }
 
 const maxUpload = 2 << 20
+
+// handleRegenerate rebuilds stored merged links against the current rules.
+// Powering the list's "重新生成" is all-or-nothing pull, so it accepts GET.
+// Every stored id is rebuilt in place: the address never changes, only the
+// rule set and any rule-derived section move to the latest version.
+func handleRegenerate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodPost {
+		writeError(w, "只接受 GET 或 POST", http.StatusMethodNotAllowed)
+		return
+	}
+	if !listAuthorized(r) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeError(w, "需要密码", http.StatusUnauthorized)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	links, err := serve.ListLinks(ctx)
+	if err != nil {
+		status := http.StatusBadGateway
+		if err.Error() == "存储还没配好" {
+			status = http.StatusServiceUnavailable
+		}
+		writeError(w, err.Error(), status)
+		return
+	}
+	// Optional ?client= or ?id= narrows the run to one link/client.
+	onlyClient := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("client")))
+	onlyID := strings.TrimSpace(r.URL.Query().Get("id"))
+	type result struct {
+		ID     string `json:"id"`
+		Client string `json:"client"`
+		Status string `json:"status"` // fresh | updated | skipped | error
+		Detail string `json:"detail,omitempty"`
+	}
+	var results []result
+	var updated, skipped, failed int
+	for _, link := range links {
+		if onlyClient != "" && link.Client != onlyClient {
+			continue
+		}
+		if onlyID != "" && link.ID != onlyID {
+			continue
+		}
+		item := result{ID: link.ID, Client: link.Client}
+		path, err := serve.SubPath(link.Client, link.ID)
+		if err != nil {
+			item.Status, item.Detail = "error", "链接无效"
+			failed++
+			results = append(results, item)
+			continue
+		}
+		stored, err := serve.LoadTextSaved(ctx, path)
+		if err != nil {
+			if serve.IsNotFound(err) {
+				item.Status, item.Detail = "skipped", "文件不在了"
+				skipped++
+				results = append(results, item)
+				continue
+			}
+			item.Status, item.Detail = "error", "读取失败"
+			failed++
+			results = append(results, item)
+			continue
+		}
+		subscription := serve.StoredUpload(stored, serve.RegenerateOrder(link.Client))
+		rebuilt, err := buildUpload(ctx, link.Client, subscription, serve.PublicLink(requestBase(r), link.Client, link.ID))
+		if err != nil {
+			item.Status, item.Detail = "error", err.Error()
+			failed++
+			results = append(results, item)
+			continue
+		}
+		body, changed := serve.Regenerate(stored, rebuilt, serve.RegenerateOrder(link.Client))
+		if !changed {
+			item.Status = "fresh"
+			skipped++
+			results = append(results, item)
+			continue
+		}
+		if err := serve.SaveText(ctx, path, body); err != nil {
+			status := "写入失败"
+			if err.Error() != "存储还没配好" {
+				status = err.Error()
+			}
+			item.Status, item.Detail = "error", status
+			failed++
+			results = append(results, item)
+			continue
+		}
+		item.Status = "updated"
+		updated++
+		results = append(results, item)
+	}
+	log.Printf("qx regenerate scanned=%d updated=%d skipped=%d failed=%d", len(results), updated, skipped, failed)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method == http.MethodHead {
+		return
+	}
+	_ = json.NewEncoder(w).Encode(struct {
+		Scanned int      `json:"scanned"`
+		Updated int      `json:"updated"`
+		Skipped int      `json:"skipped"`
+		Failed  int      `json:"failed"`
+		Results []result `json:"results"`
+	}{Scanned: len(results), Updated: updated, Skipped: skipped, Failed: failed, Results: results})
+}
 
 func handleDelete(w http.ResponseWriter, r *http.Request, client string) {
 	id := strings.TrimSpace(r.URL.Query().Get("id"))

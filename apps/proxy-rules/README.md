@@ -49,6 +49,24 @@ Clash 不能跑 Quantumult X 的重写脚本。去广告靠分流里的 REJECT�
 
 `qx/ad-rewrite.conf` 是重写来源，生成配置时会抄进去。也可以把里面每一行单独加到「重写」。`opt-parser=false` 是普通重写，`opt-parser=true` 要打开资源解析器。
 
+## SideStore / LocalDevVPN
+
+SideStore 续签要在设备上拨 `10.7.0.1`，以往靠 LocalDevVPN 把这个地址环回。三端配置已经把这个环回写进入口，不需要再开 LocalDevVPN：
+
+- Clash / mihomo / FlClash：`tun.loopback-address` 为 `["10.7.0.1"]`。覆写脚本和上传生成的完整 Clash 配置都会写入。
+- Quantumult X：`[general]` 下写入 `reflected_routes = 10.7.0.1/32`。下载的静态 conf 和合并服务返回的配置都会带上。
+- Shadowrocket：没有单独的环回开关，TUN 默认把 `10.7.0.1/32` 环回，配置里不需要额外一行。用合并地址 `…/api/sr?url=…` 即可。
+
+Surge 用模块的 IP Rewrite、Loon 用插件的 IP Rewrite，都设 `10.7.0.1` 为 reflect，这两款不在本仓库生成，按各自教程配置。
+
+SideStore 侧：Settings → Connection Config 里把 Use Local VPN 关掉，Device IP 仍是 `10.7.0.1`，Confirm 后彻底退出再打开。前提是代理软件的 TUN 已经在跑。
+
+## 重新生成链接
+
+页面「已生成的链接」右上角的「重新生成」会用最新规则把每一条合并链接原地重写：地址不变，节点保留，只在规则或规则派生的段有变化时才写回。它复用列表密码（`LIST_PASSWORD`），没有密码时会先要求输入。接口是 `GET /api/regenerate`，可选 `?client=qx|sr|flclash` 或 `?id=<32 位>` 只重写一条。返回 `{scanned, updated, skipped, failed, results}`。
+
+只存了订阅地址、没有节点正文的链接，重写时会重新拉一次订阅，所以能拿到最新节点；订阅拒绝服务器拉取时，这条记为失败，其它照常。规则派生的段（分流、策略组）整段按最新版本覆盖，手动改过的策略组会被覆盖掉。
+
 ## 合并服务
 
 GitHub Actions 不能接这个请求。它只在推送后生成静态文件。订阅链接要作为参数传进来，并且要现拉现合并，所以这部分部署到 Vercel。

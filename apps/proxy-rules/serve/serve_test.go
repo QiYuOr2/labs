@@ -504,3 +504,27 @@ func TestParseListFixesCIDRFamily(t *testing.T) {
 		t.Fatalf("relabel %#v", rules[2])
 	}
 }
+
+func TestRegenerateDetectsFreshVersusStale(t *testing.T) {
+	order := RegenerateOrder("qx")
+	stored := "[dns]\nno-system\n[policy]\nstatic=a, direct\n[server_local]\ntrojan=example.com:443, password=pwd, tag=日本\n\n[filter_remote]\n[filter_local]\nfinal, direct\n"
+	// Same upload (server_local block) rebuilt with the new tun line: the
+	// stored upload slice is the same once re-embedded, so it is treated as
+	// current and left untouched.
+	same := "[dns]\nno-system\n[server_local]\ntrojan=example.com:443, password=pwd, tag=日本\n\n"
+	_ = same
+	if got := StoredUpload(stored, order); got != "[server_local]\ntrojan=example.com:443, password=pwd, tag=日本" {
+		t.Fatalf("stored upload slice = %q", got)
+	}
+	// A rebuilt body that begins with the same server block reads as fresh.
+	fresh := stored + "\n[general]\n"
+	if _, changed := Regenerate(stored, fresh, order); changed {
+		t.Fatal("matching server block should be fresh")
+	}
+	// A rebuilt body whose server block differs is stale and replaces stored.
+	stale := "[server_local]\ntrojan=example.com:8443, tag=日本 2\n\n[filter_remote]\n[filter_local]\nfinal, direct\n"
+	body, changed := Regenerate(stored, stale, order)
+	if !changed || body != stale {
+		t.Fatalf("expected update, got changed=%v body=%q", changed, body)
+	}
+}

@@ -49,6 +49,8 @@
   var qr = document.querySelector("#qr");
   var linksSection = document.querySelector("#links");
   var linkList = document.querySelector("#linklist");
+  var regenBtn = document.querySelector("#regen");
+  var regenMsg = document.querySelector("#regenmsg");
   var buttons = document.querySelectorAll("[data-client]");
   var current = "qx";
   var ticket = 0;
@@ -123,6 +125,66 @@
   });
   if (remove) {
     remove.addEventListener("click", removeLink);
+  }
+  if (regenBtn) {
+    regenBtn.addEventListener("click", regenerateAll);
+  }
+
+  // regenerateAll rebuilds every stored link against the current rules.
+  // The list password is the same one the list itself uses.
+  function regenerateAll() {
+    var pass = listPassword();
+    if (!pass) {
+      showLock();
+      return;
+    }
+    if (!window.confirm("用最新规则重新生成所有已生成的链接？地址不变，节点保留。")) {
+      return;
+    }
+    regenBtn.disabled = true;
+    regenBtn.textContent = "生成中…";
+    setRegenMsg("正在按最新规则重写，稍等…", false);
+    fetch(origin + "/api/regenerate", {
+      headers: { "accept": "application/json", "X-List-Password": pass }
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        return { ok: response.ok, status: response.status, text: text };
+      });
+    }).then(function (response) {
+      regenBtn.disabled = false;
+      regenBtn.textContent = "重新生成";
+      if (response.status === 401) {
+        setRegenMsg("列表密码不对，请重新输入。", true);
+        showLock();
+        return;
+      }
+      if (!response.ok) {
+        setRegenMsg(response.text || "重新生成失败", true);
+        return;
+      }
+      var payload;
+      try {
+        payload = JSON.parse(response.text);
+      } catch (error) {
+        setRegenMsg("重新生成失败", true);
+        return;
+      }
+      setRegenMsg("完成：更新 " + payload.updated + " 条，已是最新 " + payload.skipped + " 条，失败 " + payload.failed + " 条。", payload.failed > 0);
+      loadLinks();
+    }).catch(function () {
+      regenBtn.disabled = false;
+      regenBtn.textContent = "重新生成";
+      setRegenMsg("网络错误，请重试", true);
+    });
+  }
+
+  function setRegenMsg(text, bad) {
+    if (!regenMsg) {
+      return;
+    }
+    regenMsg.hidden = !text;
+    regenMsg.textContent = text || "";
+    regenMsg.style.color = bad ? "#9d2c2c" : "";
   }
 
   function copyText(value, button, label) {

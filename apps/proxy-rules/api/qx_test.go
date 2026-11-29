@@ -50,7 +50,7 @@ func TestMergeQuantumultXKeepsGeneralWithParser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "[general]\nfallback_udp_policy=reject\ndns_exclusion_list = *.example.com\n; keep me\nresource_parser_url=" + parserURL + "\n"
+	want := "[general]\nfallback_udp_policy=reject\ndns_exclusion_list = *.example.com\n; keep me\nreflected_routes = 10.7.0.1/32\nresource_parser_url=" + parserURL + "\n"
 	if !strings.Contains(got, want) {
 		t.Fatalf("[general] lost existing lines or parser\n%s", got)
 	}
@@ -925,6 +925,7 @@ func TestMergeQuantumultXDropsSystemDNS(t *testing.T) {
 		"doh-server=https://dns.alidns.com/dns-query,https://doh.pub/dns-query",
 		"server=223.5.5.5",
 		"fallback_udp_policy=reject",
+		"reflected_routes = 10.7.0.1/32",
 		"dns_exclusion_list = ",
 		"*.cmpassport.com",
 	} {
@@ -934,6 +935,44 @@ func TestMergeQuantumultXDropsSystemDNS(t *testing.T) {
 	}
 	if strings.Contains(got, "/system") || strings.Contains(got, "server=system") {
 		t.Fatalf("system resolver kept\n%s", got)
+	}
+}
+
+func TestRegenEndpointGuarded(t *testing.T) {
+	t.Setenv("LIST_PASSWORD", "s3cret-pass")
+	serve.SetLister(func(ctx context.Context, prefix string) ([]serve.BlobEntry, error) {
+		return nil, nil
+	})
+	t.Cleanup(func() { serve.SetLister(nil) })
+
+	for _, pass := range []string{"", "wrong"} {
+		req := httptest.NewRequest(http.MethodGet, "/api/regenerate", nil)
+		if pass != "" {
+			req.Header.Set("X-List-Password", pass)
+		}
+		rec := httptest.NewRecorder()
+		Handler(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("pass %q got %d, want 401", pass, rec.Code)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/regenerate", nil)
+	req.Header.Set("X-List-Password", "s3cret-pass")
+	rec := httptest.NewRecorder()
+	Handler(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("empty rebuild %d %s", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		Scanned int `json:"scanned"`
+		Updated int `json:"updated"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Scanned != 0 || payload.Updated != 0 {
+		t.Fatalf("empty listing produced work: %+v", payload)
 	}
 }
 

@@ -287,6 +287,9 @@ function clashTUN(existing) {
     ],
     "dns-mode": "hijack",
     "enable": true,
+    "loopback-address": [
+      "10.7.0.1"
+    ],
     "route-exclude-address": [
       "192.168.0.0/16",
       "10.0.0.0/8",

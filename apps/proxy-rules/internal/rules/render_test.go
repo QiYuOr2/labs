@@ -34,6 +34,9 @@ func TestRenderedClients(t *testing.T) {
 	if !strings.Contains(qx, "hostname = -testflight.apple.com, -*.fcbox.com, -*huami.com, -*amemv.com, -*snssdk.com, -www.google.com\n") {
 		t.Fatal("QX mitm hostname changed")
 	}
+	if !strings.Contains(qx, "\nreflected_routes = 10.7.0.1/32\n") {
+		t.Fatal("QX config does not reflect SideStore 10.7.0.1")
+	}
 }
 
 func TestRenderRejectsBadAI(t *testing.T) {
@@ -352,6 +355,10 @@ func assertLeakFixes(t *testing.T, out map[string]any) {
 	hijack := tun["dns-hijack"].([]any)
 	if len(hijack) != 2 || hijack[0] != "any:53" || hijack[1] != "tcp://any:53" {
 		t.Fatalf("dns-hijack %#v", hijack)
+	}
+	loop, ok := tun["loopback-address"].([]any)
+	if !ok || len(loop) != 1 || loop[0] != "10.7.0.1" {
+		t.Fatalf("tun loopback-address %#v", tun["loopback-address"])
 	}
 	proxies := map[string]map[string]any{}
 	for _, item := range out["proxies"].([]any) {
