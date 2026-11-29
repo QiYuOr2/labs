@@ -976,6 +976,80 @@ func TestRegenEndpointGuarded(t *testing.T) {
 	}
 }
 
+// TestRegenEndpointNarrowsToOne checks ?client=&id= processes only the one
+// requested link, so a row-level button never rewrites the whole list.
+func TestRegenEndpointNarrowsToOne(t *testing.T) {
+	t.Setenv("LIST_PASSWORD", "s3cret-pass")
+	t.Setenv("RULES_PROFILE_URL", "https://example.com/profile")
+	t.Setenv("RULES_PUBLIC_BASE", "https://proxy.example")
+	orig := fetchText
+	resetRuleCache()
+	store := serve.NewMemoryStore()
+	serve.SetStore(store)
+	t.Cleanup(func() {
+		fetchText = orig
+		resetRuleCache()
+		serve.SetStore(nil)
+		profileMu.Lock()
+		profileBody = ""
+		profileAt = profileAt.Add(-timeHour)
+		profileMu.Unlock()
+	})
+	fetchText = func(_ context.Context, raw string) (string, error) {
+		switch raw {
+		case "https://example.com/profile":
+			return baseProfile, nil
+		case "https://example.com/rules.list":
+			return "DOMAIN-SUFFIX,example.com\n", nil
+		default:
+			t.Fatalf("unexpected fetch %s", raw)
+			return "", nil
+		}
+	}
+
+	idA := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa01"
+	idB := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb02"
+	bodyA := "[dns]\nno-system\n[server_local]\nvmess=example.com:443, method=chacha20-ietf-poly1305, password=a, tag=日本\n\n[filter_local]\nfinal, direct\n"
+	bodyB := "[dns]\nno-system\n[server_local]\nvmess=example.com:443, method=chacha20-ietf-poly1305, password=b, tag=日本\n\n[filter_local]\nfinal, direct\n"
+	if err := store.Put(t.Context(), "subs/qx/"+idA, bodyA); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Put(t.Context(), "subs/qx/"+idB, bodyB); err != nil {
+		t.Fatal(err)
+	}
+	serve.SetLister(func(ctx context.Context, prefix string) ([]serve.BlobEntry, error) {
+		return []serve.BlobEntry{
+			{Pathname: "subs/qx/" + idA, Size: 10, UploadedAt: "2026-11-20T03:00:00Z"},
+			{Pathname: "subs/qx/" + idB, Size: 10, UploadedAt: "2026-11-21T03:00:00Z"},
+		}, nil
+	})
+	t.Cleanup(func() { serve.SetLister(nil) })
+
+	req := httptest.NewRequest(http.MethodGet, "/api/regenerate?client=qx&id="+idB, nil)
+	req.Header.Set("X-List-Password", "s3cret-pass")
+	rec := httptest.NewRecorder()
+	Handler(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("regen narrow %d %s", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		Scanned int `json:"scanned"`
+		Results []struct {
+			ID string `json:"id"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Scanned != 1 || len(payload.Results) != 1 || payload.Results[0].ID != idB {
+		t.Fatalf("narrowed regen touched wrong links: %+v", payload)
+	}
+	// idA was never touched: it keeps the placeholder body unchanged.
+	if untouched, err := store.Get(t.Context(), "subs/qx/"+idA); err != nil || untouched != bodyA {
+		t.Fatalf("idA changed: err=%v\n%s", err, untouched)
+	}
+}
+
 func TestListEndpoint(t *testing.T) {
 	t.Setenv("LIST_PASSWORD", "s3cret-pass")
 	serve.SetLister(func(ctx context.Context, prefix string) ([]serve.BlobEntry, error) {

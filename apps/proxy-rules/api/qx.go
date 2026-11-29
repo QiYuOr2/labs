@@ -1590,6 +1590,15 @@ func profileURL() string {
 }
 
 func clientFrom(r *http.Request) string {
+	// The path wins: /api/regenerate and /api/list also accept a ?client= to
+	// narrow their work, and that query must not turn them into a plain client.
+	path := strings.TrimSuffix(r.URL.Path, "/")
+	switch {
+	case strings.HasSuffix(path, "/api/list"):
+		return "list"
+	case strings.HasSuffix(path, "/api/regenerate"):
+		return "regen"
+	}
 	if c := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("client"))); c != "" {
 		switch c {
 		case "sr", "shadowrocket":
@@ -1602,12 +1611,7 @@ func clientFrom(r *http.Request) string {
 			return c
 		}
 	}
-	path := strings.TrimSuffix(r.URL.Path, "/")
 	switch {
-	case strings.HasSuffix(path, "/api/list"):
-		return "list"
-	case strings.HasSuffix(path, "/api/regenerate"):
-		return "regen"
 	case strings.HasSuffix(path, "/api/sr"):
 		return "sr"
 	case strings.HasSuffix(path, "/api/flclash"):
@@ -1620,9 +1624,11 @@ func clientFrom(r *http.Request) string {
 const maxUpload = 2 << 20
 
 // handleRegenerate rebuilds stored merged links against the current rules.
-// Powering the list's "重新生成" is all-or-nothing pull, so it accepts GET.
-// Every stored id is rebuilt in place: the address never changes, only the
-// rule set and any rule-derived section move to the latest version.
+// The page calls it once per row (/?client=<c>&id=<id>) so a single link can
+// be refreshed without touching the others. Omitting the filters rebuilds
+// every stored link, which is handy from a shell. Either way the address never
+// changes: only the rule set and any rule-derived section move to the latest
+// version, and a link already up to date is left untouched.
 func handleRegenerate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodPost {
 		writeError(w, "只接受 GET 或 POST", http.StatusMethodNotAllowed)

@@ -49,8 +49,6 @@
   var qr = document.querySelector("#qr");
   var linksSection = document.querySelector("#links");
   var linkList = document.querySelector("#linklist");
-  var regenBtn = document.querySelector("#regen");
-  var regenMsg = document.querySelector("#regenmsg");
   var buttons = document.querySelectorAll("[data-client]");
   var current = "qx";
   var ticket = 0;
@@ -126,65 +124,66 @@
   if (remove) {
     remove.addEventListener("click", removeLink);
   }
-  if (regenBtn) {
-    regenBtn.addEventListener("click", regenerateAll);
-  }
 
-  // regenerateAll rebuilds every stored link against the current rules.
-  // The list password is the same one the list itself uses.
-  function regenerateAll() {
+  // regenerateOne rebuilds just the one link in its row against the current
+  // rules. The address never changes; nodes are kept and only the rule set is
+  // refreshed. The list password is the same one the list itself uses.
+  function regenerateOne(item, card, button) {
     var pass = listPassword();
     if (!pass) {
       showLock();
       return;
     }
-    if (!window.confirm("用最新规则重新生成所有已生成的链接？地址不变，节点保留。")) {
-      return;
-    }
-    regenBtn.disabled = true;
-    regenBtn.textContent = "生成中…";
-    setRegenMsg("正在按最新规则重写，稍等…", false);
-    fetch(origin + "/api/regenerate", {
-      headers: { "accept": "application/json", "X-List-Password": pass }
-    }).then(function (response) {
-      return response.text().then(function (text) {
-        return { ok: response.ok, status: response.status, text: text };
+    button.disabled = true;
+    button.textContent = "生成中…";
+    setCardHint(card, "正在按最新规则重写这一条…");
+    var endpoint = origin + "/api/regenerate?client=" + encodeURIComponent(item.client) + "&id=" + encodeURIComponent(item.id);
+    fetch(endpoint, { headers: { "accept": "application/json", "X-List-Password": pass } })
+      .then(function (response) {
+        return response.text().then(function (text) {
+          return { ok: response.ok, status: response.status, text: text };
+        });
+      })
+      .then(function (response) {
+        button.disabled = false;
+        button.textContent = "重新生成";
+        if (response.status === 401) {
+          setCardHint(card, "列表密码不对，请重新输入。", false);
+          showLock();
+          return;
+        }
+        if (!response.ok) {
+          setCardHint(card, response.text || "重新生成失败", false);
+          return;
+        }
+        var payload;
+        try {
+          payload = JSON.parse(response.text);
+        } catch (error) {
+          setCardHint(card, "重新生成失败", false);
+          return;
+        }
+        if (payload.failed > 0) {
+          var why = payload.results && payload.results[0] && payload.results[0].detail;
+          setCardHint(card, "重新生成失败" + (why ? "：" + why : ""), false);
+          return;
+        }
+        if (payload.scanned === 0) {
+          setCardHint(card, "这条链接不在了，刷新列表看看。", false);
+          return;
+        }
+        if (payload.updated > 0) {
+          setCardHint(card, "已按最新规则重写，地址不变 ✓", true);
+        } else {
+          setCardHint(card, "已是最新规则，无需改动", true);
+        }
+        loadLinks();
+      })
+      .catch(function () {
+        button.disabled = false;
+        button.textContent = "重新生成";
+        setCardHint(card, "网络错误，请重试", false);
       });
-    }).then(function (response) {
-      regenBtn.disabled = false;
-      regenBtn.textContent = "重新生成";
-      if (response.status === 401) {
-        setRegenMsg("列表密码不对，请重新输入。", true);
-        showLock();
-        return;
-      }
-      if (!response.ok) {
-        setRegenMsg(response.text || "重新生成失败", true);
-        return;
-      }
-      var payload;
-      try {
-        payload = JSON.parse(response.text);
-      } catch (error) {
-        setRegenMsg("重新生成失败", true);
-        return;
-      }
-      setRegenMsg("完成：更新 " + payload.updated + " 条，已是最新 " + payload.skipped + " 条，失败 " + payload.failed + " 条。", payload.failed > 0);
-      loadLinks();
-    }).catch(function () {
-      regenBtn.disabled = false;
-      regenBtn.textContent = "重新生成";
-      setRegenMsg("网络错误，请重试", true);
-    });
-  }
-
-  function setRegenMsg(text, bad) {
-    if (!regenMsg) {
-      return;
-    }
-    regenMsg.hidden = !text;
-    regenMsg.textContent = text || "";
-    regenMsg.style.color = bad ? "#9d2c2c" : "";
   }
 
   function copyText(value, button, label) {
@@ -840,6 +839,15 @@
     });
     fileLabel.appendChild(fileInput);
 
+    var regenBtn = document.createElement("button");
+    regenBtn.type = "button";
+    regenBtn.className = "btn-ghost";
+    regenBtn.textContent = "重新生成";
+    regenBtn.title = "用最新规则重写这一条，地址不变，节点保留";
+    regenBtn.addEventListener("click", function () {
+      regenerateOne(item, wrap, regenBtn);
+    });
+
     var delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "btn-ghost btn-danger";
@@ -854,6 +862,7 @@
       });
     });
 
+    ops.appendChild(regenBtn);
     ops.appendChild(fileLabel);
     ops.appendChild(delBtn);
 
