@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QiYuOr2/labs/proxy-rules/internal/rules"
+	"github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 	"gopkg.in/yaml.v3"
 )
 

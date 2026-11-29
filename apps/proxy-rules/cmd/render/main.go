@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QiYuOr2/labs/proxy-rules/internal/rules"
+	"github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 )
 
 func main() {

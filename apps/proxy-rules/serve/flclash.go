@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	rulespkg "github.com/QiYuOr2/labs/proxy-rules/internal/rules"
+	rulespkg "github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 )
 
 const (

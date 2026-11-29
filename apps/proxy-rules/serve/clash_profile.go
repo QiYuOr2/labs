@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	rulespkg "github.com/QiYuOr2/labs/proxy-rules/internal/rules"
+	rulespkg "github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 )
 
 // BuildClash merges an uploaded subscription into one Clash profile.

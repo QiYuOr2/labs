@@ -5,7 +5,7 @@
 // call the same functions the config renderer uses.
 package qxleak
 
-import "github.com/QiYuOr2/labs/proxy-rules/internal/rules"
+import "github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 
 func QuantumultXDNS() []string { return rules.QuantumultXDNS() }
 

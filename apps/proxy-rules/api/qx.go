@@ -20,8 +20,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/QiYuOr2/labs/proxy-rules/internal/rules"
 	"github.com/QiYuOr2/labs/proxy-rules/pkg/qxleak"
+	"github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 	"github.com/QiYuOr2/labs/proxy-rules/serve"
 )
 

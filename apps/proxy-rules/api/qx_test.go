@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QiYuOr2/labs/proxy-rules/internal/rules"
+	"github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 	"github.com/QiYuOr2/labs/proxy-rules/serve"
 )
 
