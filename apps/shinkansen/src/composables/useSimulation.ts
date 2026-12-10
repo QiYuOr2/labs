@@ -4,8 +4,8 @@ import { computeMotion } from '../lib/motion';
 import { buildScript } from '../lib/script';
 import {
   googleMapsUrl,
+  pathTotalLength,
   pointAtRatio,
-  ratioOfPos,
   segmentPath,
   type LatLng,
 } from '../lib/track';
@@ -25,7 +25,7 @@ const config = reactive<SimulationConfig>({
 });
 
 const isSimulating = ref(false);
-const simPos = ref<LatLng | null>(null);
+const simRatio = ref<number | null>(null);
 let simTimer: ReturnType<typeof setInterval> | null = null;
 
 const currentLine = computed(
@@ -34,18 +34,23 @@ const currentLine = computed(
 
 const motion = computed(() => computeMotion(currentLine.value, config));
 
-/** 列车当前在实轨道上的坐标：试跑/暂停时按进度投影，静止时落在起点比例处 */
+const currentPath = computed(() =>
+  segmentPath(config.lineId, config.segmentIndex, config.isReversed),
+);
+
+const currentRatio = computed(() => simRatio.value ?? config.startRatio);
+
+/** 列车当前在实轨道上的坐标：试跑/暂停时按实轨道弧长推进，静止时落在起点比例处 */
 const currentPos = computed<LatLng>(() => {
-  const path = segmentPath(config.lineId, config.segmentIndex, config.isReversed);
-  const m = motion.value;
-  const ratio = simPos.value ? ratioOfPos(simPos.value, m.from, m.to) : config.startRatio;
-  const [lng, lat] = pointAtRatio(path, ratio);
+  const [lng, lat] = pointAtRatio(currentPath.value, currentRatio.value);
   return { lat, lng };
 });
 
 const googleMapsHref = computed(() => googleMapsUrl(currentPos.value.lat, currentPos.value.lng));
 
-const generatedScript = computed(() => buildScript(motion.value, config, currentPos.value));
+const generatedScript = computed(() =>
+  buildScript(motion.value, config, currentPath.value, currentRatio.value),
+);
 
 /** 暂停试跑：停掉定时器但保留当前位置，便于复制当前坐标对应的脚本或跳转地图 */
 function pauseSimulation() {
@@ -57,7 +62,7 @@ function pauseSimulation() {
 /** 停止并重置回起点 */
 function stopSimulation() {
   pauseSimulation();
-  simPos.value = null;
+  simRatio.value = null;
 }
 
 function toggleSimulation() {
@@ -65,21 +70,22 @@ function toggleSimulation() {
     pauseSimulation();
     return;
   }
-  const m = motion.value;
   isSimulating.value = true;
-  if (!simPos.value || ratioOfPos(simPos.value, m.from, m.to) >= 1) {
-    simPos.value = { lat: m.startLat, lng: m.startLng };
+  if (simRatio.value === null || simRatio.value >= 1) {
+    simRatio.value = config.startRatio;
   }
   simTimer = setInterval(
     () => {
-      if (!simPos.value) return;
-      const cur = motion.value;
-      const next = {
-        lat: simPos.value.lat + cur.dLatPerStep,
-        lng: simPos.value.lng + cur.dLngPerStep,
-      };
-      simPos.value = next;
-      if (ratioOfPos(next, cur.from, cur.to) >= 1) {
+      if (simRatio.value === null) return;
+      const totalLen = pathTotalLength(currentPath.value);
+      if (totalLen <= 0) {
+        pauseSimulation();
+        return;
+      }
+      const stepMeters = motion.value.speedMs * (config.intervalMs / 1000);
+      const nextRatio = Math.min(1, simRatio.value + stepMeters / totalLen);
+      simRatio.value = nextRatio;
+      if (nextRatio >= 1) {
         pauseSimulation();
       }
     },
@@ -115,11 +121,13 @@ export function useSimulation() {
     config,
     currentLine,
     motion,
+    currentPath,
+    currentRatio,
     currentPos,
     googleMapsHref,
     generatedScript,
     isSimulating,
-    simPos,
+    simRatio,
     pauseSimulation,
     stopSimulation,
     toggleSimulation,

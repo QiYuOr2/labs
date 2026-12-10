@@ -42,6 +42,13 @@ function pathLengths(path: LngLat[]): number[] {
   return cum;
 }
 
+/** 折线总弧长（米） */
+export function pathTotalLength(path: LngLat[]): number {
+  if (path.length < 2) return 0;
+  const cum = pathLengths(path);
+  return cum[cum.length - 1];
+}
+
 /** 按弧长比例取折线上的点 */
 export function pointAtRatio(path: LngLat[], ratio: number): LngLat {
   if (path.length === 0) return [0, 0];
@@ -65,15 +72,6 @@ export function bearingAtRatio(path: LngLat[], ratio: number): number {
   const dx = (b[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180);
   const dy = b[1] - a[1];
   return (Math.atan2(dx, dy) * 180) / Math.PI;
-}
-
-/** 把直线插值的模拟位置投影成 [0, 1] 区间进度 */
-export function ratioOfPos(pos: LatLng, from: LatLng, to: LatLng): number {
-  const dx = to.lng - from.lng;
-  const dy = to.lat - from.lat;
-  const denom = dx * dx + dy * dy || 1;
-  const t = ((pos.lng - from.lng) * dx + (pos.lat - from.lat) * dy) / denom;
-  return Math.min(1, Math.max(0, t));
 }
 
 /** 生成 Google 地图坐标跳转链接 */

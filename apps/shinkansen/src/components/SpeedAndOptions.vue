@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useSimulation } from '../composables/useSimulation';
 
-const { config, motion, simPos, currentPos, googleMapsHref } = useSimulation();
+const { config, motion, simRatio, currentPos, googleMapsHref } = useSimulation();
 
 const SPEED_PRESETS = [150, 200, 285, 320];
 
@@ -70,7 +70,7 @@ function onSelectorInput(e: Event) {
         <div class="stat-value">{{ motion.distanceKm.toFixed(1) }} km</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">{{ simPos ? '当前坐标' : '起点坐标' }}</div>
+        <div class="stat-label">{{ simRatio !== null ? '当前坐标' : '起点坐标' }}</div>
         <a
           class="stat-value stat-truncate stat-link"
           :href="googleMapsHref"
