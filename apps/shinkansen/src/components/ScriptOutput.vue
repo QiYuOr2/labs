@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useSimulation } from '../composables/useSimulation';
 import { scriptFileName } from '../lib/script';
 
-const { generatedScript, motion } = useSimulation();
+const { generatedScript, motion, googleMapsHref } = useSimulation();
 
 // 脚本默认折叠，点小按钮展开（移动端 sheet 里尤其占地方）
 const expanded = ref(false);
@@ -56,6 +56,15 @@ function downloadScript() {
 
     <div v-show="expanded" class="script-body">
       <div class="output-actions">
+        <a
+          class="btn"
+          :href="googleMapsHref"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="按当前坐标在 Google 地图中查看"
+        >
+          谷歌地图 ↗
+        </a>
         <button class="btn" type="button" @click="downloadScript">下载 .js</button>
         <button class="btn btn-emerald" type="button" @click="copyScript">
           {{ copied ? '已复制 ✓' : '复制脚本' }}

@@ -2,8 +2,15 @@
 import { useSimulation } from '../composables/useSimulation';
 import { SHINKANSEN_LINES } from '../data/lines';
 
-const { config, currentLine, motion, selectLine, selectSegmentIndex, reverseDirection } =
-  useSimulation();
+const {
+  config,
+  currentLine,
+  motion,
+  stopSimulation,
+  selectLine,
+  selectSegmentIndex,
+  reverseDirection,
+} = useSimulation();
 
 function onLineChange(e: Event) {
   selectLine((e.target as HTMLSelectElement).value);
@@ -14,6 +21,7 @@ function onSegmentChange(e: Event) {
 }
 
 function onRatioInput(e: Event) {
+  stopSimulation();
   const v = Number((e.target as HTMLInputElement).value);
   config.startRatio = v / 100;
 }

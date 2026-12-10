@@ -1,11 +1,15 @@
 import type { ComputedMotion, SimulationConfig } from '../types';
+import type { LatLng } from './track';
 
 /**
  * 生成可直接粘贴到浏览器 F12 Console 运行的 IIFE 脚本。
- * 内容与原型 prototype/index.html 的 buildScript 保持一致，
- * 仅 logEveryN 改为可配置（见 docs/SPEC.md 高级选项）。
+ * cur 初始坐标跟随当前位置（试跑时实时更新），并暴露 openShinkansenMap() 跳转到谷歌地图。
  */
-export function buildScript(m: ComputedMotion, config: SimulationConfig): string {
+export function buildScript(
+  m: ComputedMotion,
+  config: SimulationConfig,
+  pos: LatLng = { lat: m.startLat, lng: m.startLng },
+): string {
   const selector = config.autoClickSelector.trim();
   const autoClickBlock = selector
     ? `\n  const btn = document.querySelector(${JSON.stringify(selector)});\n  if (btn && getComputedStyle(btn).display !== 'none') btn.click();`
@@ -14,7 +18,7 @@ export function buildScript(m: ComputedMotion, config: SimulationConfig): string
 
   return `(() => {
   const dLat = ${m.dLatPerStep.toFixed(6)}, dLng = ${m.dLngPerStep.toFixed(6)}; // ≈${config.speedKmh} km/h，${m.directionLabel}
-  let cur = { lat: ${m.startLat.toFixed(6)}, lng: ${m.startLng.toFixed(6)} }; // ${m.line.name}：${m.from.name} → ${m.to.name}
+  let cur = { lat: ${pos.lat.toFixed(6)}, lng: ${pos.lng.toFixed(6)} }; // ${m.line.name}：${m.from.name} → ${m.to.name}
   const watchers = new Map();
   let timer = null, n = 0;
 
@@ -26,6 +30,13 @@ export function buildScript(m: ComputedMotion, config: SimulationConfig): string
     },
     timestamp: Date.now()
   });
+
+  const openGoogleMaps = () => {
+    const url = \`https://www.google.com/maps/search/?api=1&query=\${cur.lat.toFixed(6)},\${cur.lng.toFixed(6)}\`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return url;
+  };
+  window.openShinkansenMap = openGoogleMaps;
 
   const geo = navigator.geolocation;
   geo.getCurrentPosition = (ok) => setTimeout(() => ok(makePos()), 0);
@@ -44,7 +55,7 @@ export function buildScript(m: ComputedMotion, config: SimulationConfig): string
     return id;
   };
   geo.clearWatch = (id) => watchers.delete(id);${autoClickBlock}
-  console.log('定位已接管：${m.line.name} ${m.from.name} → ${m.to.name} (${config.speedKmh} km/h)');
+  console.log('定位已接管：${m.line.name} ${m.from.name} → ${m.to.name} (${config.speedKmh} km/h)，调用 openShinkansenMap() 可在谷歌地图查看当前位置');
 })();`;
 }
 
