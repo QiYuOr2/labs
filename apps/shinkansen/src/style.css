@@ -595,12 +595,15 @@ body {
 
 /* ---------- Buttons ---------- */
 .btn {
+  display: inline-flex;
+  align-items: center;
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--btn-bg);
   border: 1px solid var(--field-border);
   color: var(--text);
   font-size: 12px;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s;
@@ -879,6 +882,20 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.stat-link {
+  display: block;
+  text-decoration: none;
+  color: #0284c7;
+}
+
+.stat-link:hover {
+  text-decoration: underline;
+}
+
+:root[data-theme='dark'] .stat-link {
+  color: #38bdf8;
 }
 
 .advanced-summary {

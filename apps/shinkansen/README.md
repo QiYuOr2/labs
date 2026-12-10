@@ -35,7 +35,8 @@ apps/shinkansen/
 │   │   └── ScriptOutput.vue                     # 脚本生成、复制、下载 .js
 │   ├── composables/useSimulation.ts             # 全局状态与试跑定时器
 │   ├── lib/motion.ts                            # Haversine 距离、方位角、单步经纬度增量
-│   ├── lib/script.ts                            # 控制台脚本生成
+│   ├── lib/script.ts                            # 控制台脚本生成（含 openShinkansenMap 谷歌地图跳转）
+│   ├── lib/track.ts                             # 实轨道折线插值与谷歌地图链接生成
 │   ├── data/lines.ts                            # 导入 data/shinkansen-lines.json
 │   └── types.ts                                 # SPEC 第 2 节的 TS 类型
 ├── data/shinkansen-lines.json                   # 6 条主要新干线、96 站坐标
