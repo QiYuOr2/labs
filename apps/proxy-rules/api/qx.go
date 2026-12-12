@@ -729,155 +729,28 @@ func replaceSection(config, name, body string) (string, error) {
 	return b.String(), nil
 }
 
-const maxBody = 8 << 20
-
 // ScreenURL reports whether raw is safe for this service to fetch.
 // It allows public http(s) URLs and rejects local, private, and link-local targets.
 func ScreenURL(raw string) error {
-	return screenURL(raw)
+	return serve.Screen(raw)
 }
 
 func screenURL(raw string) error {
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" {
-		return fmt.Errorf("订阅链接无效")
-	}
-	if parsed.Scheme != "https" && parsed.Scheme != "http" {
-		return fmt.Errorf("订阅链接无效")
-	}
-	if strings.Contains(raw, ",") {
-		return fmt.Errorf("订阅链接无效")
-	}
-	if !hostNameAllowed(parsed.Hostname()) {
-		return fmt.Errorf("订阅链接无效")
-	}
-	if ip := net.ParseIP(parsed.Hostname()); ip != nil && rejectedIP(ip) {
-		return fmt.Errorf("订阅链接无效")
-	}
-	return nil
+	return serve.Screen(raw)
 }
 
 func hostNameAllowed(host string) bool {
-	host = strings.ToLower(strings.TrimSuffix(host, "."))
-	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
-		return false
-	}
-	switch host {
-	case "metadata.google.internal", "metadata.google.com":
-		return false
-	default:
-		return true
-	}
+	return serve.HostAllowed(host)
 }
 
 func rejectedIP(ip net.IP) bool {
-	if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
-		return true
-	}
-	ip4 := ip.To4()
-	if ip4 == nil {
-		return false
-	}
-	if ip4[0] == 0 {
-		return true
-	}
-	// Carrier-grade NAT and cloud metadata live outside the private ranges.
-	if ip4[0] == 100 && ip4[1]&0xc0 == 64 {
-		return true
-	}
-	return false
-}
-
-var safeDialer = &net.Dialer{Timeout: 5 * time.Second}
-
-var safeTransport = &http.Transport{
-	Proxy:                 nil,
-	MaxIdleConns:          64,
-	MaxIdleConnsPerHost:   16,
-	IdleConnTimeout:       90 * time.Second,
-	TLSHandshakeTimeout:   5 * time.Second,
-	ExpectContinueTimeout: 1 * time.Second,
-	DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-		host, port, err := net.SplitHostPort(addr)
-		if err != nil {
-			return nil, err
-		}
-		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-		if err != nil {
-			return nil, err
-		}
-		var last error
-		for _, ip := range ips {
-			if rejectedIP(ip.IP) {
-				last = errors.New("地址不可用")
-				continue
-			}
-			conn, err := safeDialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-			if err == nil {
-				return conn, nil
-			}
-			last = err
-		}
-		if last == nil {
-			last = errors.New("地址不可用")
-		}
-		return nil, last
-	},
-}
-
-var safeHTTPClient = &http.Client{
-	Timeout:   12 * time.Second,
-	Transport: safeTransport,
-	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 3 {
-			return errors.New("重定向过多")
-		}
-		return screenURL(req.URL.String())
-	},
+	return serve.RejectedIP(ip)
 }
 
 // GetText downloads a public URL with a size cap.
 // Redirects are checked again so a public URL cannot hop to a local address.
 func GetText(ctx context.Context, raw string) (string, error) {
-	if err := screenURL(raw); err != nil {
-		return "", err
-	}
-	client := safeHTTPClient
-	var lastStatus int
-	for _, agent := range []string{
-		"Quantumult X",
-		"Mozilla/5.0",
-		"ClashMetaForAndroid/2.11.0",
-	} {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
-		if err != nil {
-			return "", fmt.Errorf("订阅链接无效")
-		}
-		req.Header.Set("User-Agent", agent)
-		req.Header.Set("Accept", "*/*")
-		resp, err := client.Do(req)
-		if err != nil {
-			continue
-		}
-		payload, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
-		resp.Body.Close()
-		if resp.StatusCode == http.StatusOK && err == nil {
-			if len(payload) > maxBody {
-				return "", fmt.Errorf("订阅内容过大")
-			}
-			return string(payload), nil
-		}
-		if resp.StatusCode != 0 {
-			lastStatus = resp.StatusCode
-		}
-		if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusServiceUnavailable {
-			break
-		}
-	}
-	if lastStatus != 0 {
-		return "", fmt.Errorf("订阅下载失败 %d", lastStatus)
-	}
-	return "", fmt.Errorf("订阅下载失败")
+	return serve.GetText(ctx, raw)
 }
 
 var fetchText = GetText
@@ -937,22 +810,8 @@ type remoteRef struct {
 	policy string
 }
 
-type ruleItem struct {
-	body string
-	at   time.Time
-}
-
-var (
-	ruleMu    sync.Mutex
-	ruleItems map[string]ruleItem
-	ruleWait  map[string]chan struct{}
-)
-
 func resetRuleCache() {
-	ruleMu.Lock()
-	ruleItems = nil
-	ruleWait = nil
-	ruleMu.Unlock()
+	serve.ResetCache()
 }
 
 // expandFilters downloads [filter_remote] and writes Quantumult X rules into [filter_local].
@@ -1141,89 +1000,11 @@ func splitCSV(line string) []string {
 }
 
 func loadRule(ctx context.Context, raw string) (string, error) {
-	if body, ok := cachedRule(raw); ok {
-		return body, nil
-	}
-	ruleMu.Lock()
-	if body, ok := cachedRuleLocked(raw); ok {
-		ruleMu.Unlock()
-		return body, nil
-	}
-	if ruleWait == nil {
-		ruleWait = make(map[string]chan struct{})
-	}
-	if wait, ok := ruleWait[raw]; ok {
-		ruleMu.Unlock()
-		select {
-		case <-wait:
-		case <-ctx.Done():
-			return "", ctx.Err()
-		}
-		if body, ok := cachedRule(raw); ok {
-			return body, nil
-		}
-		return fetchRule(ctx, raw)
-	}
-	wait := make(chan struct{})
-	ruleWait[raw] = wait
-	ruleMu.Unlock()
-
-	body, err := fetchRule(ctx, raw)
-	ruleMu.Lock()
-	delete(ruleWait, raw)
-	close(wait)
-	ruleMu.Unlock()
-	return body, err
-}
-
-func fetchRule(ctx context.Context, raw string) (string, error) {
-	body, err := fetchText(ctx, raw)
-	if err != nil {
-		body, err = fetchText(ctx, raw)
-	}
-	if err != nil {
-		if stale, ok := staleRule(raw); ok {
-			return stale, nil
-		}
-		return "", err
-	}
-	ruleMu.Lock()
-	if ruleItems == nil {
-		ruleItems = make(map[string]ruleItem)
-	}
-	ruleItems[raw] = ruleItem{body: body, at: time.Now()}
-	ruleMu.Unlock()
-	return body, nil
-}
-
-func cachedRule(raw string) (string, bool) {
-	ruleMu.Lock()
-	defer ruleMu.Unlock()
-	return cachedRuleLocked(raw)
-}
-
-func cachedRuleLocked(raw string) (string, bool) {
-	item, ok := ruleItems[raw]
-	if !ok || time.Since(item.at) >= ruleTTL {
-		return "", false
-	}
-	return item.body, true
-}
-
-func staleRule(raw string) (string, bool) {
-	ruleMu.Lock()
-	defer ruleMu.Unlock()
-	item, ok := ruleItems[raw]
-	if !ok || item.body == "" {
-		return "", false
-	}
-	return item.body, true
+	return serve.LoadTextWith(ctx, raw, ruleTTL, fetchText)
 }
 
 func forgetRule(raw string) {
-	ruleMu.Lock()
-	delete(ruleItems, raw)
-	ruleMu.Unlock()
+	serve.Forget(raw)
 }
 
 func convertRuleList(body, policy string) ([]string, bool) {

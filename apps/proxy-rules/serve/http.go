@@ -30,21 +30,32 @@ func Screen(raw string) error {
 	if strings.Contains(raw, ",") {
 		return fmt.Errorf("订阅链接无效")
 	}
-	host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
-	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
+	host := parsed.Hostname()
+	if !HostAllowed(host) {
 		return fmt.Errorf("订阅链接无效")
 	}
-	switch host {
-	case "metadata.google.internal", "metadata.google.com":
-		return fmt.Errorf("订阅链接无效")
-	}
-	if ip := net.ParseIP(host); ip != nil && rejectedIP(ip) {
+	if ip := net.ParseIP(host); ip != nil && RejectedIP(ip) {
 		return fmt.Errorf("订阅链接无效")
 	}
 	return nil
 }
 
-func rejectedIP(ip net.IP) bool {
+// HostAllowed reports whether host is a public hostname safe to contact.
+func HostAllowed(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
+		return false
+	}
+	switch host {
+	case "metadata.google.internal", "metadata.google.com":
+		return false
+	default:
+		return true
+	}
+}
+
+// RejectedIP reports whether ip is private, local, multicast, CGNAT, or unspecified.
+func RejectedIP(ip net.IP) bool {
 	if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
 		return true
 	}
@@ -81,7 +92,7 @@ var safeTransport = &http.Transport{
 		}
 		var last error
 		for _, ip := range ips {
-			if rejectedIP(ip.IP) {
+			if RejectedIP(ip.IP) {
 				last = errors.New("地址不可用")
 				continue
 			}
@@ -114,8 +125,9 @@ func GetText(ctx context.Context, raw string) (string, error) {
 	if err := Screen(raw); err != nil {
 		return "", err
 	}
+	var lastStatus int
 	for _, agent := range []string{
-		"Shadowrocket/2100",
+		"Quantumult X",
 		"Mozilla/5.0",
 		"ClashMetaForAndroid/2.11.0",
 	} {
@@ -137,9 +149,15 @@ func GetText(ctx context.Context, raw string) (string, error) {
 			}
 			return string(payload), nil
 		}
+		if resp.StatusCode != 0 {
+			lastStatus = resp.StatusCode
+		}
 		if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusServiceUnavailable {
 			break
 		}
+	}
+	if lastStatus != 0 {
+		return "", fmt.Errorf("订阅下载失败 %d", lastStatus)
 	}
 	return "", fmt.Errorf("订阅下载失败")
 }
@@ -165,6 +183,14 @@ func ResetCache() {
 
 // LoadText returns a cached body, fetching it when the cache is stale.
 func LoadText(ctx context.Context, raw string, ttl time.Duration) (string, error) {
+	return LoadTextWith(ctx, raw, ttl, FetchText)
+}
+
+// LoadTextWith shares the in-memory singleflight cache with a custom fetcher.
+func LoadTextWith(ctx context.Context, raw string, ttl time.Duration, fetch func(context.Context, string) (string, error)) (string, error) {
+	if fetch == nil {
+		fetch = FetchText
+	}
 	if body, ok := fresh(raw, ttl); ok {
 		return body, nil
 	}
@@ -186,13 +212,13 @@ func LoadText(ctx context.Context, raw string, ttl time.Duration) (string, error
 		if body, ok := fresh(raw, ttl); ok {
 			return body, nil
 		}
-		return fetchStore(ctx, raw)
+		return fetchStore(ctx, raw, fetch)
 	}
 	wait := make(chan struct{})
 	waiting[raw] = wait
 	cacheMu.Unlock()
 
-	body, err := fetchStore(ctx, raw)
+	body, err := fetchStore(ctx, raw, fetch)
 	cacheMu.Lock()
 	delete(waiting, raw)
 	close(wait)
@@ -200,10 +226,10 @@ func LoadText(ctx context.Context, raw string, ttl time.Duration) (string, error
 	return body, err
 }
 
-func fetchStore(ctx context.Context, raw string) (string, error) {
-	body, err := FetchText(ctx, raw)
+func fetchStore(ctx context.Context, raw string, fetch func(context.Context, string) (string, error)) (string, error) {
+	body, err := fetch(ctx, raw)
 	if err != nil {
-		body, err = FetchText(ctx, raw)
+		body, err = fetch(ctx, raw)
 	}
 	if err != nil {
 		if stale, ok := anyCached(raw); ok {

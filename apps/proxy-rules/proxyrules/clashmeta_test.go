@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"net"
 	"strings"
 	"testing"
 )
@@ -113,4 +114,37 @@ func containsString(items []string, want string) bool {
 
 func strconvQuote(value string) string {
 	return `"` + value + `"`
+}
+
+func TestClashTunRouteExcludeKeepsSideStoreLoopback(t *testing.T) {
+	tun := ClashTun()
+	excluded, ok := tun["route-exclude-address"].([]string)
+	if !ok || len(excluded) == 0 {
+		t.Fatalf("missing route-exclude-address: %#v", tun["route-exclude-address"])
+	}
+	var nets []*net.IPNet
+	for _, raw := range excluded {
+		_, cidr, err := net.ParseCIDR(raw)
+		if err != nil {
+			t.Fatalf("invalid CIDR %q: %v", raw, err)
+		}
+		nets = append(nets, cidr)
+	}
+	contains := func(ipStr string) bool {
+		ip := net.ParseIP(ipStr)
+		for _, cidr := range nets {
+			if cidr.Contains(ip) {
+				return true
+			}
+		}
+		return false
+	}
+	if contains(SideStoreLoopback()) {
+		t.Fatalf("route-exclude-address must not exclude SideStore loopback %s", SideStoreLoopback())
+	}
+	for _, lan := range []string{"10.0.0.1", "10.6.255.254", "10.8.0.1", "192.168.1.1", "172.16.0.1", "127.0.0.1"} {
+		if !contains(lan) {
+			t.Fatalf("route-exclude-address should still exclude LAN IP %s", lan)
+		}
+	}
 }
