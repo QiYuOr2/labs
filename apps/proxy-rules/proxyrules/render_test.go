@@ -34,8 +34,8 @@ func TestRenderedClients(t *testing.T) {
 	if !strings.Contains(qx, "hostname = -testflight.apple.com, -*.fcbox.com, -*huami.com, -*amemv.com, -*snssdk.com, -www.google.com\n") {
 		t.Fatal("QX mitm hostname changed")
 	}
-	if !strings.Contains(qx, "\nreflected_routes = 10.7.0.1/32\n") {
-		t.Fatal("QX config does not reflect SideStore 10.7.0.1")
+	if strings.Contains(qx, "reflected_routes") {
+		t.Fatal("QX config must not emit reflected_routes (removed in Quantumult X 1.9.1)")
 	}
 }
 

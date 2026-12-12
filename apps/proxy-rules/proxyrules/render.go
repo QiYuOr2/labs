@@ -357,10 +357,6 @@ func renderQuantumultX(cfg Config, rewrites []string) string {
 	// reject is the documented default; write it so nobody changes it to direct,
 	// which would let WebRTC/STUN leave from the real address.
 	b.WriteString("fallback_udp_policy=reject\n")
-	// SideStore: loop 10.7.0.1 back through the tun so LocalDevVPN is not
-	// needed for re-signing. Same address the Clash tun loops and that the
-	// user types into SideStore's Connection Config.
-	b.WriteString("reflected_routes = " + SideStoreReflectRoute() + "\n")
 	b.WriteString("dns_exclusion_list = " + QuantumultXDNSExclusion() + "\n")
 	// sample.conf drops udp_drop_list in the tunnel, before filter rules.
 	// Putting STUN there would stop host-keyword from sending it to 默认代理.

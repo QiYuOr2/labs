@@ -21,7 +21,6 @@ import (
 	"unicode"
 
 	"github.com/QiYuOr2/labs/proxy-rules/pkg/qxleak"
-	"github.com/QiYuOr2/labs/proxy-rules/proxyrules"
 	"github.com/QiYuOr2/labs/proxy-rules/serve"
 )
 
@@ -342,7 +341,7 @@ func ensureQXGeneral(config string, withParser bool) (string, error) {
 func ensureQXGeneralLines(lines []string) []string {
 	hasFallback := false
 	hasExclusion := false
-	hasReflect := false
+	out := make([]string, 0, len(lines)+2)
 	for _, line := range lines {
 		switch qxOptionKey(line) {
 		case "fallback_udp_policy":
@@ -350,25 +349,23 @@ func ensureQXGeneralLines(lines []string) []string {
 		case "dns_exclusion_list":
 			hasExclusion = true
 		case "reflected_routes":
-			hasReflect = true
+			// Removed in Quantumult X 1.9.1; strip it so cached or older bases stay valid.
+			continue
 		}
+		out = append(out, line)
 	}
 	if !hasFallback {
-		lines = append(lines, "fallback_udp_policy=reject")
-	}
-	if !hasReflect {
-		lines = append(lines, "reflected_routes = "+rules.SideStoreReflectRoute())
+		out = append(out, "fallback_udp_policy=reject")
 	}
 	if !hasExclusion {
-		lines = append(lines, "dns_exclusion_list = "+qxleak.QuantumultXDNSExclusion())
+		out = append(out, "dns_exclusion_list = "+qxleak.QuantumultXDNSExclusion())
 	}
-	return lines
+	return out
 }
 
 func qxGeneralMissingLeak(config string) bool {
 	hasFallback := false
 	hasExclusion := false
-	hasReflect := false
 	for _, line := range sectionLines(config, "general") {
 		switch qxOptionKey(line) {
 		case "fallback_udp_policy":
@@ -376,10 +373,10 @@ func qxGeneralMissingLeak(config string) bool {
 		case "dns_exclusion_list":
 			hasExclusion = true
 		case "reflected_routes":
-			hasReflect = true
+			return true
 		}
 	}
-	return !hasFallback || !hasExclusion || !hasReflect
+	return !hasFallback || !hasExclusion
 }
 
 func qxParserLines(config string) []string {
@@ -495,6 +492,8 @@ func isServerLine(line string) bool {
 		"https=",
 		"socks5=",
 		"socks5-tls=",
+		"hysteria2=",
+		"mieru=",
 	} {
 		if strings.HasPrefix(lower, prefix) {
 			return true
@@ -789,52 +788,61 @@ func rejectedIP(ip net.IP) bool {
 	return false
 }
 
+var safeDialer = &net.Dialer{Timeout: 5 * time.Second}
+
+var safeTransport = &http.Transport{
+	Proxy:                 nil,
+	MaxIdleConns:          64,
+	MaxIdleConnsPerHost:   16,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   5 * time.Second,
+	ExpectContinueTimeout: 1 * time.Second,
+	DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		var last error
+		for _, ip := range ips {
+			if rejectedIP(ip.IP) {
+				last = errors.New("地址不可用")
+				continue
+			}
+			conn, err := safeDialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+			if err == nil {
+				return conn, nil
+			}
+			last = err
+		}
+		if last == nil {
+			last = errors.New("地址不可用")
+		}
+		return nil, last
+	},
+}
+
+var safeHTTPClient = &http.Client{
+	Timeout:   12 * time.Second,
+	Transport: safeTransport,
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 3 {
+			return errors.New("重定向过多")
+		}
+		return screenURL(req.URL.String())
+	},
+}
+
 // GetText downloads a public URL with a size cap.
 // Redirects are checked again so a public URL cannot hop to a local address.
 func GetText(ctx context.Context, raw string) (string, error) {
 	if err := screenURL(raw); err != nil {
 		return "", err
 	}
-	dialer := &net.Dialer{Timeout: 5 * time.Second}
-	transport := &http.Transport{
-		Proxy: nil,
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, err
-			}
-			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-			if err != nil {
-				return nil, err
-			}
-			var last error
-			for _, ip := range ips {
-				if rejectedIP(ip.IP) {
-					last = errors.New("地址不可用")
-					continue
-				}
-				conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-				if err == nil {
-					return conn, nil
-				}
-				last = err
-			}
-			if last == nil {
-				last = errors.New("地址不可用")
-			}
-			return nil, last
-		},
-	}
-	client := &http.Client{
-		Timeout:   12 * time.Second,
-		Transport: transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 3 {
-				return errors.New("重定向过多")
-			}
-			return screenURL(req.URL.String())
-		},
-	}
+	client := safeHTTPClient
 	var lastStatus int
 	for _, agent := range []string{
 		"Quantumult X",
@@ -1340,8 +1348,8 @@ func writeError(w http.ResponseWriter, msg string, status int) {
 	http.Error(w, msg, status)
 }
 
-// handleList answers /api/list with every generated link. JSON by default;
-// ?format=html renders a small table a browser can read directly.
+// handleList answers /api/list with every generated link. HTML table by default;
+// ?format=json returns structured JSON for the page UI.
 // It is protected by the LIST_PASSWORD env var, sent as X-List-Password.
 func handleList(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -1646,18 +1654,27 @@ func handleRegenerate(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
-	links, err := serve.ListLinks(ctx)
-	if err != nil {
-		status := http.StatusBadGateway
-		if err.Error() == "存储还没配好" {
-			status = http.StatusServiceUnavailable
-		}
-		writeError(w, err.Error(), status)
-		return
-	}
 	// Optional ?client= or ?id= narrows the run to one link/client.
 	onlyClient := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("client")))
 	onlyID := strings.TrimSpace(r.URL.Query().Get("id"))
+	var links []serve.LinkInfo
+	singleTarget := onlyClient != "" && onlyID != ""
+	if singleTarget {
+		if _, err := serve.SubPath(onlyClient, onlyID); err == nil {
+			links = []serve.LinkInfo{{Client: onlyClient, ID: onlyID}}
+		}
+	} else {
+		var err error
+		links, err = serve.ListLinks(ctx)
+		if err != nil {
+			status := http.StatusBadGateway
+			if err.Error() == "存储还没配好" {
+				status = http.StatusServiceUnavailable
+			}
+			writeError(w, err.Error(), status)
+			return
+		}
+	}
 	type result struct {
 		ID     string `json:"id"`
 		Client string `json:"client"`
@@ -1684,6 +1701,9 @@ func handleRegenerate(w http.ResponseWriter, r *http.Request) {
 		stored, err := serve.LoadTextSaved(ctx, path)
 		if err != nil {
 			if serve.IsNotFound(err) {
+				if singleTarget {
+					continue
+				}
 				item.Status, item.Detail = "skipped", "文件不在了"
 				skipped++
 				results = append(results, item)
@@ -1809,7 +1829,8 @@ func handleUpload(w http.ResponseWriter, r *http.Request, client string) {
 		writeError(w, "缺少配置", http.StatusBadRequest)
 		return
 	}
-	if id == "" {
+	isUpdate := id != ""
+	if !isUpdate {
 		id, err = serve.NewID()
 		if err != nil {
 			writeError(w, "合并失败", http.StatusBadGateway)
@@ -1847,7 +1868,7 @@ func handleUpload(w http.ResponseWriter, r *http.Request, client string) {
 	if err != nil && err.Error() != "存储还没配好" {
 		log.Printf("qx update key client=%s failed", client)
 	}
-	log.Printf("qx upload client=%s bytes=%d update=%t ok", client, len(payload), id != "")
+	log.Printf("qx upload client=%s bytes=%d update=%t ok", client, len(payload), isUpdate)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(struct {
