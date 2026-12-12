@@ -1565,7 +1565,7 @@ func publicIP(target string) bool {
 		host = h
 	}
 	ip := net.ParseIP(host)
-	return ip != nil && !rejectedIP(ip)
+	return ip != nil && !RejectedIP(ip)
 }
 
 func dnsDoHValue(value string) bool {

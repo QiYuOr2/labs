@@ -168,10 +168,19 @@ func ClashTun() map[string]any {
 		"dns-mode":              "hijack",
 		// SideStore refreshes its signature through LocalDevVPN by dialing
 		// 10.7.0.1 on the tun. Looping that address back replaces the VPN.
+		// Keep 10.7.0.0/16 out of route-exclude-address so 10.7.0.1 is not
+		// bypassed around the TUN interface.
 		"loopback-address": []string{sideStoreLoopbackAddr},
 		"route-exclude-address": []string{
 			"192.168.0.0/16",
-			"10.0.0.0/8",
+			"10.0.0.0/14",
+			"10.4.0.0/15",
+			"10.6.0.0/16",
+			"10.8.0.0/13",
+			"10.16.0.0/12",
+			"10.32.0.0/11",
+			"10.64.0.0/10",
+			"10.128.0.0/9",
 			"172.16.0.0/12",
 			"127.0.0.0/8",
 		},
