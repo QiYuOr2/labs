@@ -17,22 +17,21 @@ type LinkInfo struct {
 	Size       int64  `json:"size"`
 }
 
-// MergeOrder is the order merged configs place their server line, DNS and the
-// tun-level loopback. Regenerate relies on it to slice a stored file back into
-// "the part that came from the upload" and "the part that came from here".
+// MergeOrder is the order merged configs place their server section and DNS.
+// Regenerate relies on it to slice a stored file back into the node block that
+// came from the upload so rules and profile sections can be refreshed cleanly.
 type MergeOrder struct {
-	ServerTag     string // server_local (qx) / [Proxy] / proxies:
-	DNSMarker     string // [dns] / dns: / dns-server =
-	LoopbackToken string // reflected_routes / loopback-address / tun:
+	ServerTag string // [server_local] / [Proxy] / proxies:
+	DNSMarker string // [dns] / [General] / dns:
 }
 
 // Regenerate rebuilds a stored merged config against the current rules and
 // returns the body to write back. It always returns the freshly built body
 // whenever the stored file yields a rebuildable upload slice, so any change in
-// the maintained profile (dns, general, reflected_routes/tun loopback) or rule
-// set is picked up even when the node block itself did not move. The bool
-// reports whether a write is needed; it is false only when there is nothing to
-// rebuild (no server block) or the rebuilt body is byte-for-byte identical.
+// the maintained profile (dns, general, tun loopback) or rule set is picked up
+// even when the node block itself did not move. The bool reports whether a
+// write is needed; it is false only when there is nothing to rebuild (no server
+// block) or the rebuilt body is byte-for-byte identical.
 func Regenerate(stored, rebuilt string, order MergeOrder) (string, bool) {
 	if StoredUpload(stored, order) == "" {
 		return stored, false
@@ -43,14 +42,35 @@ func Regenerate(stored, rebuilt string, order MergeOrder) (string, bool) {
 	return rebuilt, true
 }
 
-// StoredUpload returns the part of a stored merged file that came from the
-// original upload (server lines up to the first DNS marker). Regenerate feeds
-// this slice back to the builder so nodes survive while rules are refreshed.
+// StoredUpload returns the node sections of a stored merged file that came from
+// the original upload. Regenerate feeds this slice back to the builder so nodes
+// (and remote subscription lines) survive while rules are refreshed.
 func StoredUpload(stored string, order MergeOrder) string {
 	return splitUpload(stored, order)
 }
 
 func splitUpload(body string, order MergeOrder) string {
+	if isHeader(order.ServerTag) {
+		sections := splitSections(body)
+		if sections == nil {
+			return ""
+		}
+		var parts []string
+		if strings.EqualFold(order.ServerTag, "[server_local]") {
+			if block := nonEmptySection("[server_remote]", sections["server_remote"]); block != "" {
+				parts = append(parts, block)
+			}
+			if block := nonEmptySection("[server_local]", sections["server_local"]); block != "" {
+				parts = append(parts, block)
+			}
+		} else {
+			name := strings.ToLower(order.ServerTag[1 : len(order.ServerTag)-1])
+			if block := nonEmptySection(order.ServerTag, sections[name]); block != "" {
+				parts = append(parts, block)
+			}
+		}
+		return strings.Join(parts, "\n\n")
+	}
 	lines := strings.Split(normalize(body), "\n")
 	start := -1
 	for i, line := range lines {
@@ -68,21 +88,15 @@ func splitUpload(body string, order MergeOrder) string {
 		}
 	}
 	if start < 0 {
-		// No server tag and no DNS marker: this is not a merged config with a
-		// rebuildable node block, so there is nothing to slice.
 		return ""
 	}
 	end := len(lines)
-	// The first blank line after the server block ends the upload. Taking the
-	// first DNS marker instead would, for qx, start on the [dns] header and end
-	// on the blank line after it, dropping server_local.
 	for i := start + 1; i < len(lines); i++ {
 		if strings.TrimSpace(lines[i]) == "" {
 			end = i
 			break
 		}
 	}
-	// Trim any trailing blanks the slice collected.
 	for end > start && strings.TrimSpace(lines[end-1]) == "" {
 		end--
 	}
@@ -90,6 +104,21 @@ func splitUpload(body string, order MergeOrder) string {
 		return ""
 	}
 	return strings.Join(lines[start:end], "\n")
+}
+
+func nonEmptySection(header string, lines []string) string {
+	var kept []string
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		kept = append(kept, trimmed)
+	}
+	if len(kept) == 0 {
+		return ""
+	}
+	return header + "\n" + strings.Join(kept, "\n")
 }
 
 // RegenerateOrder returns the markers Regenerate should slice on for a client.

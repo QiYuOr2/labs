@@ -515,13 +515,18 @@ func TestRegenerateDetectsFreshVersusStale(t *testing.T) {
 	if _, changed := Regenerate(stored, stored, order); changed {
 		t.Fatal("identical body should not need a write")
 	}
-	// The critical case: the node block is unchanged but the profile gained a
-	// general-section line ([general] reflected_routes). It must still write,
-	// otherwise an old link never gets the SideStore loopback.
-	profileGrew := "[general]\nreflected_routes = 10.7.0.1/32\n" + stored
-	body, changed := Regenerate(stored, profileGrew, order)
-	if !changed || body != profileGrew {
+	// The critical case: the node block is unchanged but the profile's general
+	// section changed. It must still write so profile updates propagate.
+	profileChanged := "[general]\nfallback_udp_policy=reject\n" + stored
+	body, changed := Regenerate(stored, profileChanged, order)
+	if !changed || body != profileChanged {
 		t.Fatalf("general-section change must write, got changed=%v", changed)
+	}
+	// Remote-only QX config (empty [server_local], URL in [server_remote]) must
+	// still slice out [server_remote] so regenerate does not fail with no nodes.
+	remoteOnly := "[general]\nfallback_udp_policy=reject\n[server_remote]\nhttps://example.com/sub, tag=sub, enabled=true\n\n[server_local]\n\n[filter_local]\nfinal, direct\n"
+	if got := StoredUpload(remoteOnly, order); got != "[server_remote]\nhttps://example.com/sub, tag=sub, enabled=true" {
+		t.Fatalf("remote-only stored upload = %q", got)
 	}
 	// A rebuilt body whose server block differs also replaces stored.
 	stale := "[server_local]\ntrojan=example.com:8443, tag=日本 2\n\n[filter_remote]\n[filter_local]\nfinal, direct\n"
@@ -533,5 +538,36 @@ func TestRegenerateDetectsFreshVersusStale(t *testing.T) {
 	noUpload := "[dns]\nno-system\n[filter_local]\nfinal, direct\n"
 	if _, changed := Regenerate(noUpload, stale, order); changed {
 		t.Fatal("body without a server block should not be rewritten")
+	}
+}
+
+func TestExpandFlClashPreservesStripNodeEmoji(t *testing.T) {
+	orig := FetchText
+	ResetCache()
+	t.Cleanup(func() {
+		FetchText = orig
+		ResetCache()
+	})
+	FetchText = func(_ context.Context, raw string) (string, error) {
+		if raw == "https://example.com/list.txt" {
+			return "DOMAIN-SUFFIX,example.com\n", nil
+		}
+		return "", fmt.Errorf("unexpected %s", raw)
+	}
+	script := `function main(config) {
+  stripNodeEmoji(config);
+  var spec = {"groups":[{"name":"默认代理","type":"select","proxies":["DIRECT"]}],"rules":[{"kind":"url","group":"默认代理","url":"https://example.com/list.txt","interval":86400},{"kind":"final","group":"默认代理"}]};
+  return config;
+}
+
+function stripNodeEmoji(config) { return config; }
+function buildGroup(group) { return group; }
+`
+	got, ok := expandFlClash(t.Context(), script)
+	if !ok {
+		t.Fatal("expandFlClash returned ok=false")
+	}
+	if !strings.Contains(got, "stripNodeEmoji(config);") || !strings.Contains(got, "function stripNodeEmoji(config)") {
+		t.Fatalf("expanded FlClash script dropped stripNodeEmoji:\n%s", got)
 	}
 }

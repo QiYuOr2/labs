@@ -61,72 +61,87 @@ func rejectedIP(ip net.IP) bool {
 	return false
 }
 
+var safeDialer = &net.Dialer{Timeout: 5 * time.Second}
+
+var safeTransport = &http.Transport{
+	Proxy:                 nil,
+	MaxIdleConns:          64,
+	MaxIdleConnsPerHost:   16,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   5 * time.Second,
+	ExpectContinueTimeout: 1 * time.Second,
+	DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		var last error
+		for _, ip := range ips {
+			if rejectedIP(ip.IP) {
+				last = errors.New("地址不可用")
+				continue
+			}
+			conn, err := safeDialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+			if err == nil {
+				return conn, nil
+			}
+			last = err
+		}
+		if last == nil {
+			last = errors.New("地址不可用")
+		}
+		return nil, last
+	},
+}
+
+var safeHTTPClient = &http.Client{
+	Timeout:   12 * time.Second,
+	Transport: safeTransport,
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 3 {
+			return errors.New("重定向过多")
+		}
+		return Screen(req.URL.String())
+	},
+}
+
 // GetText downloads a public URL and refuses redirects to local addresses.
 func GetText(ctx context.Context, raw string) (string, error) {
 	if err := Screen(raw); err != nil {
 		return "", err
 	}
-	dialer := &net.Dialer{Timeout: 5 * time.Second}
-	transport := &http.Transport{
-		Proxy: nil,
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, err
+	for _, agent := range []string{
+		"Shadowrocket/2100",
+		"Mozilla/5.0",
+		"ClashMetaForAndroid/2.11.0",
+	} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
+		if err != nil {
+			return "", fmt.Errorf("订阅链接无效")
+		}
+		req.Header.Set("User-Agent", agent)
+		req.Header.Set("Accept", "*/*")
+		resp, err := safeHTTPClient.Do(req)
+		if err != nil {
+			continue
+		}
+		payload, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusOK && err == nil {
+			if len(payload) > maxBody {
+				return "", fmt.Errorf("订阅内容过大")
 			}
-			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-			if err != nil {
-				return nil, err
-			}
-			var last error
-			for _, ip := range ips {
-				if rejectedIP(ip.IP) {
-					last = errors.New("地址不可用")
-					continue
-				}
-				conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-				if err == nil {
-					return conn, nil
-				}
-				last = err
-			}
-			if last == nil {
-				last = errors.New("地址不可用")
-			}
-			return nil, last
-		},
+			return string(payload), nil
+		}
+		if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusServiceUnavailable {
+			break
+		}
 	}
-	client := &http.Client{
-		Timeout:   12 * time.Second,
-		Transport: transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 3 {
-				return errors.New("重定向过多")
-			}
-			return Screen(req.URL.String())
-		},
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
-	if err != nil {
-		return "", fmt.Errorf("订阅链接无效")
-	}
-	req.Header.Set("User-Agent", "labs-proxy-rules")
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("订阅下载失败")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("订阅下载失败")
-	}
-	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
-	if err != nil {
-		return "", fmt.Errorf("订阅下载失败")
-	}
-	if len(payload) > maxBody {
-		return "", fmt.Errorf("订阅内容过大")
-	}
-	return string(payload), nil
+	return "", fmt.Errorf("订阅下载失败")
 }
 
 type cacheItem struct {

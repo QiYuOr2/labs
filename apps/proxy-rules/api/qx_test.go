@@ -44,15 +44,18 @@ hostname = -testflight.apple.com
 `
 
 func TestMergeQuantumultXKeepsGeneralWithParser(t *testing.T) {
-	base := strings.Replace(baseProfile, "[general]\n", "[general]\nfallback_udp_policy=reject\ndns_exclusion_list = *.example.com\n; keep me\nresource_parser_url=http://example.com/old.js\n", 1)
+	base := strings.Replace(baseProfile, "[general]\n", "[general]\nfallback_udp_policy=reject\nreflected_routes = 10.7.0.1/32\ndns_exclusion_list = *.example.com\n; keep me\nresource_parser_url=http://example.com/old.js\n", 1)
 	subscription := "[server_remote]\nhttps://example.com/nodes, tag=extra, enabled=true\n"
 	got, err := MergeQuantumultX(base, subscription, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "[general]\nfallback_udp_policy=reject\ndns_exclusion_list = *.example.com\n; keep me\nreflected_routes = 10.7.0.1/32\nresource_parser_url=" + parserURL + "\n"
+	want := "[general]\nfallback_udp_policy=reject\ndns_exclusion_list = *.example.com\n; keep me\nresource_parser_url=" + parserURL + "\n"
 	if !strings.Contains(got, want) {
 		t.Fatalf("[general] lost existing lines or parser\n%s", got)
+	}
+	if strings.Contains(got, "reflected_routes") {
+		t.Fatalf("reflected_routes was not stripped\n%s", got)
 	}
 	if strings.Count(got, "resource_parser_url=") != 1 || strings.Contains(got, "example.com/old.js") {
 		t.Fatalf("resource_parser_url was not replaced once\n%s", got)
@@ -925,7 +928,6 @@ func TestMergeQuantumultXDropsSystemDNS(t *testing.T) {
 		"doh-server=https://dns.alidns.com/dns-query,https://doh.pub/dns-query",
 		"server=223.5.5.5",
 		"fallback_udp_policy=reject",
-		"reflected_routes = 10.7.0.1/32",
 		"dns_exclusion_list = ",
 		"*.cmpassport.com",
 	} {
@@ -935,6 +937,9 @@ func TestMergeQuantumultXDropsSystemDNS(t *testing.T) {
 	}
 	if strings.Contains(got, "/system") || strings.Contains(got, "server=system") {
 		t.Fatalf("system resolver kept\n%s", got)
+	}
+	if strings.Contains(got, "reflected_routes") {
+		t.Fatalf("reflected_routes must not appear in merged QX config\n%s", got)
 	}
 }
 
@@ -1018,10 +1023,8 @@ func TestRegenEndpointNarrowsToOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	serve.SetLister(func(ctx context.Context, prefix string) ([]serve.BlobEntry, error) {
-		return []serve.BlobEntry{
-			{Pathname: "subs/qx/" + idA, Size: 10, UploadedAt: "2026-11-20T03:00:00Z"},
-			{Pathname: "subs/qx/" + idB, Size: 10, UploadedAt: "2026-11-21T03:00:00Z"},
-		}, nil
+		t.Fatalf("single-target regenerate should not list all blobs")
+		return nil, nil
 	})
 	t.Cleanup(func() { serve.SetLister(nil) })
 

@@ -51,11 +51,11 @@ Clash 不能跑 Quantumult X 的重写脚本。去广告靠分流里的 REJECT�
 
 ## SideStore / LocalDevVPN
 
-SideStore 续签要在设备上拨 `10.7.0.1`，以往靠 LocalDevVPN 把这个地址环回。三端配置已经把这个环回写进入口，不需要再开 LocalDevVPN：
+SideStore 续签要在设备上拨 `10.7.0.1`，以往靠 LocalDevVPN 把这个地址环回。支持环回的客户端配置已经写进入口，不需要再开 LocalDevVPN：
 
 - Clash / mihomo / FlClash：`tun.loopback-address` 为 `["10.7.0.1"]`。覆写脚本和上传生成的完整 Clash 配置都会写入。
-- Quantumult X：`[general]` 下写入 `reflected_routes = 10.7.0.1/32`。下载的静态 conf 和合并服务返回的配置都会带上。
 - Shadowrocket：没有单独的环回开关，TUN 默认把 `10.7.0.1/32` 环回，配置里不需要额外一行。用合并地址 `…/api/sr?url=…` 即可。
+- Quantumult X：1.9.1 起官方移除了 `[general]` 的 `reflected_routes`，配置里不再写入该字段；在 Quantumult X 下续签 SideStore 请切回 LocalDevVPN。
 
 Surge 用模块的 IP Rewrite、Loon 用插件的 IP Rewrite，都设 `10.7.0.1` 为 reflect，这两款不在本仓库生成，按各自教程配置。
 
@@ -63,7 +63,7 @@ SideStore 侧：Settings → Connection Config 里把 Use Local VPN 关掉，Dev
 
 ## 重新生成链接
 
-「已生成的链接」里每一行右侧都有「重新生成」,点了就用最新规则重新生成**这一条**并写回：地址不变，节点保留，`[general]`、DNS、分流、策略组都换成当前版本（包括 `reflected_routes`、`tun.loopback-address` 这类新加的段），其它行不受影响。它复用列表密码（`LIST_PASSWORD`），没有密码时会先要求输入。只有内容与已存的完全一致才显示「已是最新」，否则一律写回。
+「已生成的链接」里每一行右侧都有「重新生成」,点了就用最新规则重新生成**这一条**并写回：地址不变，节点保留，`[general]`、DNS、分流、策略组都换成当前版本（包括 `tun.loopback-address` 这类新加的段），其它行不受影响。它复用列表密码（`LIST_PASSWORD`），没有密码时会先要求输入。只有内容与已存的完全一致才显示「已是最新」，否则一律写回。
 
 接口是 `GET /api/regenerate?client=qx|sr|flclash&id=<32 位>`,只重写这一条。两个参数都省略时才会重写整个列表（方便命令行用）。返回 `{scanned, updated, skipped, failed, results}`,单条时 `scanned` 为 0 表示这条链接不在了。
 

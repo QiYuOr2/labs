@@ -155,6 +155,9 @@ func expandFlClash(ctx context.Context, script string) (string, bool) {
 	b.WriteString("  if (!config || typeof config !== \"object\") {\n")
 	b.WriteString("    return config;\n")
 	b.WriteString("  }\n")
+	if strings.Contains(tail, "function stripNodeEmoji") {
+		b.WriteString("  stripNodeEmoji(config);\n")
+	}
 	b.WriteString("  var spec = ")
 	b.Write(groups)
 	b.WriteString(";\n")
@@ -198,10 +201,11 @@ func parseSpec(script string) (flSpec, error) {
 }
 
 func buildGroupSource(script string) string {
-	const marker = "function buildGroup"
-	i := strings.Index(script, marker)
-	if i < 0 {
-		return ""
+	if i := strings.Index(script, "function stripNodeEmoji"); i >= 0 {
+		return script[i:]
 	}
-	return script[i:]
+	if i := strings.Index(script, "function buildGroup"); i >= 0 {
+		return script[i:]
+	}
+	return ""
 }
