@@ -17,6 +17,7 @@ vp run -r build
 - `apps/table-subject`：Vue 表格练习
 - `apps/ds-translate-raycast`：Raycast 翻译扩展，开发命令仍走 Raycast CLI
 - `apps/shinkansen`：新干线 GPS 定位模拟脚本可视化生成器，Vite+ Vue 项目，原型保留在 `prototype/`
+- `apps/lotr-companion`：《魔戒》三部曲防剧透阅读伴侣，纯静态前端，通过 GitHub Pages 部署到 `/labs/apps/lotr-companion/`
 - `userscripts/bili-comment-hide`、`userscripts/mock`：用 Vite 构建的油猴脚本
 - `userscripts/*.js`：不经过构建的单文件油猴脚本
 - `packages/shared`：共用的 Vue / DOM 工具，`vp pack` 出包

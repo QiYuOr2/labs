@@ -1,13 +1,15 @@
-name: Build & Deploy Shinkansen GPS (Frontend) to GitHub Pages
+name: Build & Deploy Labs Apps to GitHub Pages
 
-# 发布 apps/shinkansen 到 GitHub Pages（子路径 /labs/apps/shinkansen/）。
-# 模板原件在 apps/shinkansen/ci/pages-frontend-pnpm.yml，改动时两边同步。
+# 发布 labs 下的前端应用到 GitHub Pages：
+# - apps/shinkansen -> /labs/apps/shinkansen/
+# - apps/lotr-companion -> /labs/apps/lotr-companion/
 
 on:
   push:
     branches: ["main"]
     paths:
       - "apps/shinkansen/**"
+      - "apps/lotr-companion/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/pages.yml"
@@ -44,22 +46,40 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # vite.config.ts 已设置 base: '/labs/apps/shinkansen/'
-      - name: Build
+      - name: Build shinkansen
         run: pnpm --filter @labs/shinkansen build
 
-      # 期望地址是子路径 /labs/apps/shinkansen/，
-      # 所以把 dist 暂存到站点根的 apps/shinkansen/ 下再上传，
-      # 不能直接把 dist 当作站点根。
+      # 将各应用暂存到对应的子路径下再统一上传
       - name: Stage site
         run: |
-          mkdir -p _site/apps/shinkansen
+          mkdir -p _site/apps/shinkansen _site/apps/lotr-companion
           cp -r apps/shinkansen/dist/. _site/apps/shinkansen/
+          cp apps/lotr-companion/index.html _site/apps/lotr-companion/
+          cp -r apps/lotr-companion/assets _site/apps/lotr-companion/
           cat > _site/index.html <<'HTML'
           <!doctype html>
-          <meta charset="utf-8">
-          <title>labs</title>
-          <meta http-equiv="refresh" content="0; url=./apps/shinkansen/">
-          <p><a href="./apps/shinkansen/">apps/shinkansen</a></p>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>labs</title>
+            <style>
+              body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 20px; color: #222; line-height: 1.6; }
+              h1 { font-size: 1.4rem; margin-bottom: 16px; }
+              ul { padding-left: 20px; }
+              li { margin: 8px 0; }
+              a { color: #0969da; text-decoration: none; }
+              a:hover { text-decoration: underline; }
+            </style>
+          </head>
+          <body>
+            <h1>QiYuOr2 / labs</h1>
+            <ul>
+              <li><a href="./apps/shinkansen/">Shinkansen GPS 定位模拟脚本生成器</a></li>
+              <li><a href="./apps/lotr-companion/">魔戒 · 阅读伴侣</a></li>
+            </ul>
+          </body>
+          </html>
           HTML
 
       - name: Setup Pages
