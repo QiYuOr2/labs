@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>魔戒 · 阅读伴侣</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -29,10 +29,13 @@
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      overflow-x: hidden;
       background-color: var(--bg);
       color: var(--ink);
       font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
@@ -49,6 +52,14 @@
       box-shadow: 0 1px 3px rgba(36, 28, 21, 0.05);
     }
 
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
     /* Custom range slider */
     input[type="range"].lotr-slider {
       -webkit-appearance: none;
@@ -61,8 +72,8 @@
     input[type="range"].lotr-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: var(--accent);
       border: 2px solid var(--surface);
@@ -75,8 +86,8 @@
       background: var(--accent-hover);
     }
     input[type="range"].lotr-slider::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: var(--accent);
       border: 2px solid var(--surface);
@@ -113,9 +124,28 @@
       display: block;
       background: radial-gradient(circle at 50% 45%, #FCF9F2 0%, #F1E8D5 100%);
       cursor: grab;
+      touch-action: none;
     }
     .graph-svg:active {
       cursor: grabbing;
+    }
+
+    /* Portrait frame */
+    .portrait-frame {
+      background: linear-gradient(135deg, #EAE0CA 0%, #DDD0B4 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .portrait-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .portrait-trigger:hover .portrait-img {
+      transform: scale(1.04);
     }
 
     /* Subtle scrollbar */
@@ -146,6 +176,19 @@
       box-shadow: 0 1px 2px rgba(36, 28, 21, 0.06);
     }
 
+    .mobile-tab-btn {
+      color: var(--muted);
+      transition: color 0.15s ease;
+    }
+    .mobile-tab-btn.active {
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
     .toast-enter {
       animation: toastSlide 0.2s ease-out forwards;
     }
@@ -155,66 +198,85 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col pb-20 md:pb-6">
   <!-- Sticky Header & Reading Progress Bar -->
   <header class="sticky top-0 z-30 border-b border-[#D8CBB0] bg-[#F4EEE1]/95 backdrop-blur-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5">
-      <!-- Top Row: Brand + Progress Stats + Navigation Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2.5">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 sm:py-2.5">
+      <!-- Top Row: Brand + Desktop Navigation Tabs -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <div class="w-8 h-8 rounded-lg flex items-center justify-center border border-[#BFA982] bg-[#FCF9F2] text-[#9A6E28] shrink-0">
             <i data-lucide="compass" class="w-4 h-4"></i>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="font-serif-display text-base sm:text-lg font-bold tracking-wide text-[#241C15] leading-none">魔戒 · 阅读伴侣</h1>
-              <span id="spoilerBadge" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ECE3CF] text-[#6C5D4D] border border-[#D8CBB0]">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-serif-display text-sm sm:text-lg font-bold tracking-wide text-[#241C15] leading-none truncate">魔戒 · 阅读伴侣</h1>
+              <span id="spoilerBadge" class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-[#ECE3CF] text-[#6C5D4D] border border-[#D8CBB0] shrink-0">
                 <i data-lucide="shield-check" class="w-3 h-3 text-[#2C5E43]"></i>
-                <span>防剧透保护中</span>
+                <span class="hidden sm:inline">防剧透保护中</span>
+                <span class="sm:hidden">防剧透</span>
               </span>
             </div>
-            <p id="headerSubStats" class="text-[11px] text-[#6C5D4D] mt-0.5">已解锁 0 位角色 · 0 条关系 · 0 处地点</p>
+            <p id="headerSubStats" class="text-[11px] text-[#6C5D4D] mt-0.5 truncate">已解锁 0 位角色 · 0 件武器 · 0 处地点</p>
           </div>
         </div>
 
-        <!-- Primary View Tabs -->
-        <nav class="flex items-center gap-1 p-1 rounded-xl bg-[#ECE3CF] border border-[#D8CBB0] overflow-x-auto max-w-full" aria-label="主要视图">
-          <button type="button" data-tab="map" class="tab-btn active flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent whitespace-nowrap">
+        <!-- Mobile quick step controls -->
+        <div class="flex md:hidden items-center gap-1 shrink-0">
+          <button type="button" id="mobilePrevBtn" aria-label="上一章" class="w-8 h-8 rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] active:bg-[#ECE3CF] flex items-center justify-center text-[#241C15] disabled:opacity-40">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="mobileNextBtn" aria-label="下一章" class="w-8 h-8 rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] active:bg-[#ECE3CF] flex items-center justify-center text-[#241C15] disabled:opacity-40">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="mobileProgressToggle" aria-label="展开或收起进度控制" class="px-2 h-8 rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] active:bg-[#ECE3CF] text-[11px] font-semibold text-[#7D571D] flex items-center gap-1">
+            <span id="mobileChBadge">14/62</span>
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Desktop Primary View Tabs -->
+        <nav class="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[#ECE3CF] border border-[#D8CBB0]" aria-label="主要视图">
+          <button type="button" data-tab="map" class="tab-btn active flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border border-transparent whitespace-nowrap">
             <i data-lucide="map" class="w-3.5 h-3.5"></i>
             <span>实时地图</span>
           </button>
-          <button type="button" data-tab="graph" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent whitespace-nowrap">
+          <button type="button" data-tab="graph" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border border-transparent whitespace-nowrap">
             <i data-lucide="network" class="w-3.5 h-3.5"></i>
             <span>人物关系图</span>
           </button>
-          <button type="button" data-tab="codex" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent whitespace-nowrap">
-            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+          <button type="button" data-tab="codex" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border border-transparent whitespace-nowrap">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i>
             <span>角色与地点</span>
           </button>
-          <button type="button" data-tab="chapters" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent whitespace-nowrap">
+          <button type="button" data-tab="lore" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border border-transparent whitespace-nowrap">
+            <i data-lucide="swords" class="w-3.5 h-3.5"></i>
+            <span>武器与设定</span>
+          </button>
+          <button type="button" data-tab="chapters" class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border border-transparent whitespace-nowrap">
             <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
             <span>章节与笔记</span>
           </button>
         </nav>
       </div>
 
-      <!-- Progress Controller Bar -->
-      <div class="mt-2.5 pt-2.5 border-t border-[#D8CBB0]/80 flex flex-col gap-2">
+      <!-- Progress Controller Bar (always visible on md+, toggleable on mobile) -->
+      <div id="progressControlPanel" class="hidden md:flex mt-2.5 pt-2.5 border-t border-[#D8CBB0]/80 flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <!-- Volume Quick Switch + Chapter Select -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <div class="inline-flex rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] p-0.5 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <div class="inline-flex rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] p-0.5 text-xs shrink-0">
               <button type="button" data-vol="1" class="vol-pill px-2 py-1 rounded-md font-medium transition-colors">第一部</button>
               <button type="button" data-vol="2" class="vol-pill px-2 py-1 rounded-md font-medium transition-colors">第二部</button>
               <button type="button" data-vol="3" class="vol-pill px-2 py-1 rounded-md font-medium transition-colors">第三部</button>
             </div>
-            <select id="chapterSelect" aria-label="选择当前阅读章节" class="text-xs sm:text-sm font-medium bg-[#FCF9F2] border border-[#D8CBB0] rounded-lg px-2.5 py-1.5 text-[#241C15] focus:outline-none focus:border-[#9A6E28] max-w-[230px] sm:max-w-[320px] truncate">
+            <select id="chapterSelect" aria-label="选择当前阅读章节" class="flex-1 sm:flex-initial text-sm sm:text-sm font-medium bg-[#FCF9F2] border border-[#D8CBB0] rounded-lg px-2.5 py-1.5 text-[#241C15] focus:outline-none focus:border-[#9A6E28] sm:max-w-[320px] truncate">
             </select>
-            <span id="chapterDateBadge" class="hidden md:inline-block text-xs px-2 py-1 rounded-md bg-[#ECE3CF] text-[#6C5D4D] border border-[#D8CBB0]/80"></span>
+            <span id="chapterDateBadge" class="hidden lg:inline-block text-xs px-2 py-1 rounded-md bg-[#ECE3CF] text-[#6C5D4D] border border-[#D8CBB0]/80"></span>
           </div>
 
           <!-- Step & Autoplay Controls -->
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end">
             <button type="button" id="prevChapterBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#FCF9F2] border border-[#D8CBB0] text-[#241C15] hover:bg-[#ECE3CF] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
               <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
               <span>上一章</span>
@@ -232,7 +294,7 @@
 
         <!-- Scrubber Slider -->
         <div class="flex items-center gap-3">
-          <span class="text-[11px] font-medium text-[#6C5D4D] whitespace-nowrap">进度 <strong id="progressCountText" class="text-[#241C15]">1 / 62</strong></span>
+          <span class="text-[11px] font-medium text-[#6C5D4D] whitespace-nowrap">进度 <strong id="progressCountText" class="text-[#241C15]">14 / 62</strong></span>
           <input type="range" id="chapterSlider" min="1" max="62" value="14" class="lotr-slider flex-1" aria-label="拖动调整阅读进度" />
           <span id="progressPercentText" class="text-[11px] font-medium text-[#6C5D4D] w-9 text-right">23%</span>
         </div>
@@ -241,19 +303,19 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4">
     <!-- Current Chapter Strip -->
-    <section class="parchment-card rounded-xl px-4 py-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <section class="parchment-card rounded-xl px-3.5 sm:px-4 py-3 mb-3.5 sm:mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="stripBookLabel" class="text-xs font-semibold px-2 py-0.5 rounded bg-[#F3E7CC] text-[#7D571D] border border-[#D8CBB0]"></span>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span id="stripBookLabel" class="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded bg-[#F3E7CC] text-[#7D571D] border border-[#D8CBB0]"></span>
           <h2 id="stripChapterTitle" class="font-serif-display text-base sm:text-lg font-bold text-[#241C15]"></h2>
           <span id="stripChapterEn" class="text-xs text-[#6C5D4D] italic hidden sm:inline"></span>
         </div>
         <p id="stripChapterSummary" class="text-xs sm:text-sm text-[#4A3F35] mt-1 leading-relaxed"></p>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="stripUnlockNotice" class="text-xs px-2.5 py-1 rounded-lg bg-[#ECE3CF] text-[#2C5E43] font-medium hidden"></span>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span id="stripUnlockNotice" class="text-[11px] sm:text-xs px-2.5 py-1 rounded-lg bg-[#ECE3CF] text-[#2C5E43] font-medium hidden"></span>
         <button type="button" id="quickNoteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15] transition-colors">
           <i data-lucide="pen-line" class="w-3.5 h-3.5 text-[#9A6E28]"></i>
           <span id="quickNoteBtnText">本章笔记</span>
@@ -263,41 +325,41 @@
 
     <!-- VIEW 1: LIVE MAP -->
     <section id="view-map" class="view-panel">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-start">
         <!-- Map Canvas Area -->
         <div class="lg:col-span-8 parchment-card rounded-xl overflow-hidden flex flex-col">
           <!-- Map Toolbar -->
-          <div class="px-3.5 py-2.5 border-b border-[#D8CBB0] bg-[#FCF9F2] flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5" id="partyFilterBar">
-              <button type="button" data-party="all" class="party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">全部路线</button>
-              <button type="button" data-party="ring" class="party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
+          <div class="px-3 sm:px-3.5 py-2.5 border-b border-[#D8CBB0] bg-[#FCF9F2] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="partyFilterBar">
+              <button type="button" data-party="all" class="party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">全部路线</button>
+              <button type="button" data-party="ring" class="party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-[#B47B1B]"></span>持戒组
               </button>
-              <button type="button" data-party="hunters" class="party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
+              <button type="button" data-party="hunters" class="party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-[#2E5A88]"></span>三猎手
               </button>
-              <button type="button" data-party="hobbits" class="party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
+              <button type="button" data-party="hobbits" class="party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-[#2C6B46]"></span>梅里与皮平
               </button>
-              <button type="button" data-party="gandalf" class="party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
+              <button type="button" data-party="gandalf" class="party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-[#8B4C70]"></span>甘道夫
               </button>
             </div>
-            <div class="flex items-center gap-1">
-              <button type="button" id="mapZoomIn" title="放大" class="w-7 h-7 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] flex items-center justify-center text-[#241C15]">
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="mapZoomIn" title="放大" class="w-8 h-8 sm:w-7 sm:h-7 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] flex items-center justify-center text-[#241C15]">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               </button>
-              <button type="button" id="mapZoomOut" title="缩小" class="w-7 h-7 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] flex items-center justify-center text-[#241C15]">
+              <button type="button" id="mapZoomOut" title="缩小" class="w-8 h-8 sm:w-7 sm:h-7 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] flex items-center justify-center text-[#241C15]">
                 <i data-lucide="minus" class="w-3.5 h-3.5"></i>
               </button>
-              <button type="button" id="mapReset" title="重置视角" class="px-2 h-7 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-xs font-medium text-[#241C15]">
+              <button type="button" id="mapReset" title="重置视角" class="px-2 h-8 sm:h-7 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-xs font-medium text-[#241C15]">
                 重置
               </button>
             </div>
           </div>
 
           <!-- Interactive Parchment Map Stage -->
-          <div id="mapViewport" class="map-viewport relative w-full aspect-[16/9] overflow-hidden">
+          <div id="mapViewport" class="map-viewport relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden">
             <div id="mapStage" class="relative w-full h-full origin-top-left will-change-transform">
               <img
                 id="mapBaseImg"
@@ -306,11 +368,8 @@
                 class="w-full h-full object-cover block pointer-events-none select-none"
                 draggable="false"
               />
-              <svg id="mapOverlaySvg" viewBox="0 0 1000 562.5" class="absolute inset-0 w-full h-full">
+              <svg id="mapOverlaySvg" viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full">
                 <defs>
-                  <filter id="labelShadow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="1" stdDeviation="1.4" flood-color="#FAF4E6" flood-opacity="0.92" />
-                  </filter>
                   <filter id="pinShadow" x="-30%" y="-30%" width="160%" height="160%">
                     <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#1E150E" flood-opacity="0.38" />
                   </filter>
@@ -321,16 +380,14 @@
               </svg>
             </div>
 
-            <!-- Subtle Hint -->
-            <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-md bg-[#241C15]/75 text-[#FCF9F2] text-[11px] pointer-events-none">
-              拖拽平移 · 滚轮缩放 · 点击地标或角色查看详情
+            <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-[#241C15]/75 text-[#FCF9F2] text-[10px] sm:text-[11px] pointer-events-none">
+              双指/滚轮缩放 · 拖拽平移 · 点击地标查看详情
             </div>
           </div>
         </div>
 
         <!-- Map Side Inspector -->
         <aside class="lg:col-span-4 flex flex-col gap-3">
-          <!-- Selected Location / Party Detail Card -->
           <div id="mapDetailCard" class="parchment-card rounded-xl p-4">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -346,7 +403,6 @@
             <div id="mapDetailPeople" class="mt-3 pt-3 border-t border-[#D8CBB0]"></div>
           </div>
 
-          <!-- Active Parties Live Tracker -->
           <div class="parchment-card rounded-xl p-4">
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="font-serif-display text-sm font-bold text-[#241C15]">当前各小队位置</h3>
@@ -360,39 +416,37 @@
 
     <!-- VIEW 2: CHARACTER RELATIONSHIP GRAPH -->
     <section id="view-graph" class="view-panel hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- D3 Force Graph Container -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-start">
         <div class="lg:col-span-8 parchment-card rounded-xl overflow-hidden flex flex-col">
           <!-- Graph Controls -->
-          <div class="px-3.5 py-2.5 border-b border-[#D8CBB0] bg-[#FCF9F2] flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5" id="graphFactionBar">
-              <button type="button" data-faction="all" class="faction-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">全部阵营</button>
-              <button type="button" data-faction="fellowship" class="faction-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">护戒同盟</button>
-              <button type="button" data-faction="hobbits" class="faction-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">霍比特人</button>
-              <button type="button" data-faction="elves" class="faction-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">精灵</button>
-              <button type="button" data-faction="men" class="faction-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">人类</button>
-              <button type="button" data-faction="shadow" class="faction-btn px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">黑暗势力</button>
+          <div class="px-3 sm:px-3.5 py-2.5 border-b border-[#D8CBB0] bg-[#FCF9F2] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="graphFactionBar">
+              <button type="button" data-faction="all" class="faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">全部阵营</button>
+              <button type="button" data-faction="fellowship" class="faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">护戒同盟</button>
+              <button type="button" data-faction="hobbits" class="faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">霍比特人</button>
+              <button type="button" data-faction="elves" class="faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">精灵</button>
+              <button type="button" data-faction="men" class="faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">人类</button>
+              <button type="button" data-faction="shadow" class="faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors">黑暗势力</button>
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="text" id="graphSearchInput" placeholder="搜索角色..." class="text-xs px-2.5 py-1.5 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] w-28 sm:w-36 focus:outline-none focus:border-[#9A6E28]" />
-              <button type="button" id="toggleEdgeLabelsBtn" class="px-2.5 py-1.5 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15]">
+              <input type="text" id="graphSearchInput" placeholder="搜索角色..." class="text-sm sm:text-xs px-2.5 py-1.5 rounded-md border border-[#D8CBB0] bg-[#FCF9F2] flex-1 sm:w-32 focus:outline-none focus:border-[#9A6E28]" />
+              <button type="button" id="toggleEdgeLabelsBtn" class="px-2.5 py-1.5 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15] whitespace-nowrap">
                 隐藏关系文字
               </button>
-              <button type="button" id="resetGraphBtn" class="px-2.5 py-1.5 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15]">
-                重置布局
+              <button type="button" id="resetGraphBtn" class="px-2.5 py-1.5 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15] whitespace-nowrap">
+                重置
               </button>
             </div>
           </div>
 
           <!-- Graph Canvas -->
-          <div id="graphContainer" class="relative w-full h-[460px] sm:h-[520px] overflow-hidden">
+          <div id="graphContainer" class="relative w-full h-[380px] sm:h-[520px] overflow-hidden">
             <svg id="graphSvg" class="graph-svg"></svg>
-            <!-- Legend -->
-            <div class="absolute bottom-2.5 left-2.5 flex flex-wrap items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[#FCF9F2]/92 border border-[#D8CBB0] text-[11px] text-[#4A3F35]">
-              <span class="inline-flex items-center gap-1"><span class="w-4 h-0.5 bg-[#2C5E43] inline-block"></span>同盟与友谊</span>
-              <span class="inline-flex items-center gap-1"><span class="w-4 h-0.5 bg-[#9A6E28] inline-block"></span>亲属与领主</span>
-              <span class="inline-flex items-center gap-1"><span class="w-4 h-0.5 bg-[#8E2D26] inline-block"></span>对立与冲突</span>
-              <span class="inline-flex items-center gap-1"><span class="w-4 h-0.5 border-t border-dashed border-[#6C5D4D] inline-block"></span>复杂羁绊</span>
+            <div class="absolute bottom-2 left-2 right-2 sm:right-auto flex flex-wrap items-center gap-2 sm:gap-2.5 px-2.5 py-1.5 rounded-lg bg-[#FCF9F2]/92 border border-[#D8CBB0] text-[10px] sm:text-[11px] text-[#4A3F35]">
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-0.5 bg-[#2C5E43] inline-block"></span>同盟友谊</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-0.5 bg-[#9A6E28] inline-block"></span>亲属领主</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-0.5 bg-[#8E2D26] inline-block"></span>对立冲突</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3.5 h-0.5 border-t border-dashed border-[#6C5D4D] inline-block"></span>复杂羁绊</span>
             </div>
           </div>
         </div>
@@ -404,31 +458,46 @@
       </div>
     </section>
 
-    <!-- VIEW 3: SPOILER-SAFE CODEX -->
+    <!-- VIEW 3: SPOILER-SAFE CODEX (CHARACTERS WITH FILM PORTRAITS & LOCATIONS) -->
     <section id="view-codex" class="view-panel hidden">
-      <div class="parchment-card rounded-xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="parchment-card rounded-xl p-3.5 sm:p-4 mb-3.5 sm:mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="flex items-center gap-2">
-          <button type="button" data-codex="characters" class="codex-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors">已登场角色</button>
+          <button type="button" data-codex="characters" class="codex-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors">已登场角色（含影版定妆照）</button>
           <button type="button" data-codex="locations" class="codex-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors">已探索地点</button>
         </div>
-        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-          <input type="text" id="codexSearchInput" placeholder="按名称、称号或阵营筛选..." class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] w-full sm:w-64 focus:outline-none focus:border-[#9A6E28]" />
+        <input type="text" id="codexSearchInput" placeholder="按名称、演员、称号或阵营筛选..." class="text-sm sm:text-sm px-3 py-1.5 rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] w-full sm:w-64 focus:outline-none focus:border-[#9A6E28]" />
+      </div>
+
+      <div id="codexGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      <div id="codexLockedFooter" class="mt-4 px-4 py-3 rounded-xl border border-dashed border-[#BFA982] bg-[#ECE3CF]/60 text-xs text-[#6C5D4D] flex flex-wrap items-center justify-between gap-2"></div>
+    </section>
+
+    <!-- VIEW 4: WEAPONS, ARTIFACTS & MIDDLE-EARTH LORE COMPENDIUM -->
+    <section id="view-lore" class="view-panel hidden">
+      <div class="parchment-card rounded-xl p-3.5 sm:p-4 mb-3.5 sm:mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" data-loretab="weapons" class="lore-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors">武器与圣物</button>
+          <button type="button" data-loretab="compendium" class="lore-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors">中土设定集</button>
+          <button type="button" data-loretab="diffs" class="lore-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors">原著与影版对照</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="loreSearchInput" placeholder="搜索武器、种族、纪元或设定..." class="text-sm sm:text-sm px-3 py-1.5 rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] w-full sm:w-64 focus:outline-none focus:border-[#9A6E28]" />
         </div>
       </div>
 
-      <div id="codexGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-      <div id="codexLockedFooter" class="mt-4 px-4 py-3 rounded-xl border border-dashed border-[#BFA982] bg-[#ECE3CF]/60 text-xs text-[#6C5D4D] flex items-center justify-between"></div>
+      <div id="loreCategoryRow" class="hidden mb-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+      <div id="loreGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      <div id="loreLockedFooter" class="mt-4 px-4 py-3 rounded-xl border border-dashed border-[#BFA982] bg-[#ECE3CF]/60 text-xs text-[#6C5D4D] flex flex-wrap items-center justify-between gap-2"></div>
     </section>
 
-    <!-- VIEW 4: CHAPTER CHECKLIST & READING NOTES -->
+    <!-- VIEW 5: CHAPTER CHECKLIST & READING NOTES -->
     <section id="view-chapters" class="view-panel hidden">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Chapter Checklist -->
         <div class="lg:col-span-7 parchment-card rounded-xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="font-serif-display text-base font-bold text-[#241C15]">全书章节目录 (共 62 章)</h3>
-              <p class="text-xs text-[#6C5D4D] mt-0.5">点击任意章节即可将地图与人物关系同步到该进度</p>
+              <p class="text-xs text-[#6C5D4D] mt-0.5">点击任意章节即可将地图、关系图与图鉴同步到该进度</p>
             </div>
             <div class="inline-flex rounded-lg border border-[#D8CBB0] bg-[#F4EEE1] p-0.5 text-xs">
               <button type="button" data-bookfilter="all" class="book-filter-btn px-2 py-1 rounded font-medium">全部</button>
@@ -437,51 +506,91 @@
               <button type="button" data-bookfilter="3" class="book-filter-btn px-2 py-1 rounded font-medium">第三部</button>
             </div>
           </div>
-          <div id="chapterListContainer" class="flex flex-col gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
+          <div id="chapterListContainer" class="flex flex-col gap-3 max-h-[520px] overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- Personal Reading Notes -->
         <div class="lg:col-span-5 parchment-card rounded-xl p-4 flex flex-col gap-3">
-          <div class="flex items-center justify-between">
-            <div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
               <h3 class="font-serif-display text-base font-bold text-[#241C15]">本章阅读笔记</h3>
-              <p id="noteTargetChapter" class="text-xs text-[#6C5D4D] mt-0.5"></p>
+              <p id="noteTargetChapter" class="text-xs text-[#6C5D4D] mt-0.5 truncate"></p>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" id="exportNotesBtn" class="px-2.5 py-1 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15]">导出</button>
               <button type="button" id="importNotesBtn" class="px-2.5 py-1 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15]">导入</button>
               <input type="file" id="importNotesFile" accept=".json" class="hidden" />
             </div>
           </div>
 
-          <textarea id="chapterNoteTextarea" rows="7" placeholder="记录你对本章情节、伏笔、人物印象或喜欢的句子..." class="w-full rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] p-3 text-sm text-[#241C15] leading-relaxed focus:outline-none focus:border-[#9A6E28] resize-y"></textarea>
+          <textarea id="chapterNoteTextarea" rows="6" placeholder="记录你对本章情节、伏笔、人物印象或喜欢的句子..." class="w-full rounded-lg border border-[#D8CBB0] bg-[#FCF9F2] p-3 text-base sm:text-sm text-[#241C15] leading-relaxed focus:outline-none focus:border-[#9A6E28] resize-y"></textarea>
 
           <div class="flex items-center justify-between gap-2">
             <span id="noteSaveStatus" class="text-xs text-[#6C5D4D]">自动保存在本地浏览器</span>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="copyNoteBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15]">复制内容</button>
+              <button type="button" id="copyNoteBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] hover:bg-[#ECE3CF] text-[#241C15]">复制</button>
               <button type="button" id="saveNoteBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#9A6E28] hover:bg-[#7D571D] text-[#FCF9F2]">保存笔记</button>
             </div>
           </div>
 
           <div class="pt-3 border-t border-[#D8CBB0]">
             <h4 class="text-xs font-semibold text-[#6C5D4D] mb-2">已记录的笔记 (<span id="savedNotesCount">0</span>)</h4>
-            <div id="savedNotesList" class="flex flex-col gap-2 max-h-[210px] overflow-y-auto pr-1"></div>
+            <div id="savedNotesList" class="flex flex-col gap-2 max-h-[200px] overflow-y-auto pr-1"></div>
           </div>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- Mobile Fixed Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FCF9F2]/96 backdrop-blur-md border-t border-[#D8CBB0] safe-bottom" aria-label="移动端底部导航">
+    <div class="grid grid-cols-5 h-14">
+      <button type="button" data-tab="map" class="mobile-tab-btn active flex flex-col items-center justify-center gap-0.5 text-[11px]">
+        <i data-lucide="map" class="w-4 h-4"></i>
+        <span>地图</span>
+      </button>
+      <button type="button" data-tab="graph" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[11px]">
+        <i data-lucide="network" class="w-4 h-4"></i>
+        <span>关系</span>
+      </button>
+      <button type="button" data-tab="codex" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[11px]">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>图鉴</span>
+      </button>
+      <button type="button" data-tab="lore" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[11px]">
+        <i data-lucide="swords" class="w-4 h-4"></i>
+        <span>设定</span>
+      </button>
+      <button type="button" data-tab="chapters" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[11px]">
+        <i data-lucide="bookmark" class="w-4 h-4"></i>
+        <span>笔记</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Portrait / Weapon Lightbox Modal -->
+  <div id="imageModal" class="hidden fixed inset-0 z-50 bg-[#1B140E]/80 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="parchment-card rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="relative bg-[#1F1812] aspect-[4/3] flex items-center justify-center">
+        <img id="modalImg" src="" alt="" referrerpolicy="no-referrer" class="w-full h-full object-contain" />
+        <button type="button" id="closeModalBtn" aria-label="关闭预览" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#241C15]/80 text-[#FCF9F2] flex items-center justify-center hover:bg-[#241C15]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4">
+        <h3 id="modalTitle" class="font-serif-display text-base font-bold text-[#241C15]"></h3>
+        <p id="modalSub" class="text-xs text-[#6C5D4D] mt-1"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-16 md:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     // =========================================================================
     // 1. GROUNDED DATA: 62 CHAPTERS (Library of Congress TOC)
     // =========================================================================
     const CHAPTERS = [
-      // Volume 1: The Fellowship of the Ring (Book I: 1-12, Book II: 13-22)
       { id: 1, vol: 1, book: 1, num: 1, title: "期待已久的宴会", en: "A Long-expected Party", date: "第三纪元 3001年9月22日", loc: "shire", summary: "比尔博在霍比屯举办111岁盛大生日宴，当众戴上魔戒隐身告别，将袋底洞与魔戒留给弗罗多。" },
       { id: 2, vol: 1, book: 1, num: 2, title: "往事阴影", en: "The Shadow of the Past", date: "第三纪元 3018年4月", loc: "shire", summary: "甘道夫重返袋底洞，借壁炉火焰显现戒文，揭示至尊魔戒的来历与索伦寻找魔戒的危机。山姆加入同行。" },
       { id: 3, vol: 1, book: 1, num: 3, title: "三人成行", en: "Three is Company", date: "第三纪元 3018年9月23日", loc: "shire", summary: "弗罗多、山姆与皮平离开袋底洞向东进发，途中首次遭遇黑骑士搜寻，并偶遇西行的精灵队伍。" },
@@ -506,7 +615,6 @@
       { id: 21, vol: 1, book: 2, num: 9, title: "大河", en: "The Great River", date: "第三纪元 3019年2月25日", loc: "amon_hen", summary: "同盟顺流穿过巨像阿苟纳斯，在夜间击退对岸暗影翼兽与半兽人的袭扰，抵达帕斯加伦营地。" },
       { id: 22, vol: 1, book: 2, num: 10, title: "护戒同盟瓦解", en: "The Breaking of the Fellowship", date: "第三纪元 3019年2月26日", loc: "amon_hen", summary: "博罗米尔受魔戒诱惑试图夺戒，弗罗多决定独自东行前往魔多，山姆涉水追上。护戒同盟就此分道扬镳。" },
 
-      // Volume 2: The Two Towers (Book III: 23-33, Book IV: 34-43)
       { id: 23, vol: 2, book: 3, num: 1, title: "博罗米尔之逝", en: "The Departure of Boromir", date: "第三纪元 3019年2月26日", loc: "amon_hen", summary: "博罗米尔为保护梅里与皮平力战强兽人而牺牲。阿拉贡、莱戈拉斯与吉姆利为其行水葬，决定追击劫走霍比特人的强兽人。" },
       { id: 24, vol: 2, book: 3, num: 2, title: "洛汗骑兵", en: "The Riders of Rohan", date: "第三纪元 3019年2月30日", loc: "edoras", summary: "三猎手昼夜疾行穿越洛汗草原，与洛汗元帅伊欧墨相遇，得知强兽人已被洛汗骑兵全歼于法贡森林边缘。" },
       { id: 25, vol: 2, book: 3, num: 3, title: "强兽人", en: "The Uruk-hai", date: "第三纪元 3019年2月29日", loc: "fangorn", summary: "被俘的梅里与皮平在强兽人内部冲突与洛汗骑兵突袭的混乱中割断绳索，成功逃入古老的法贡森林。" },
@@ -530,11 +638,10 @@
       { id: 42, vol: 2, book: 4, num: 9, title: "尸罗的巢穴", en: "Shelob's Lair", date: "第三纪元 3019年3月13日", loc: "cirith_ungol", summary: "咕噜将二人引入巨蛛尸罗的漆黑隧道。弗罗多被毒刺击中昏迷，山姆高举星光宝瓶与刺针剑奋力击退巨蛛。" },
       { id: 43, vol: 2, book: 4, num: 10, title: "山姆卫斯老爷的抉择", en: "The Choices of Master Samwise", date: "第三纪元 3019年3月13日", loc: "cirith_ungol", summary: "山姆误以为弗罗多已死，含泪接过魔戒。但半兽人巡逻队带走弗罗多时暴露他只是昏迷，山姆立刻潜行追入高塔。" },
 
-      // Volume 3: The Return of the King (Book V: 44-53, Book VI: 54-62)
       { id: 44, vol: 3, book: 5, num: 1, title: "米那斯提力斯", en: "Minas Tirith", date: "第三纪元 3019年3月9日", loc: "minas_tirith", summary: "甘道夫与皮平抵达白城米那斯提力斯，面见刚铎摄政王迪耐瑟。皮平为报博罗米尔之恩，宣誓效忠刚铎。" },
       { id: 45, vol: 3, book: 5, num: 2, title: "灰衣连队的征程", en: "The Passing of the Grey Company", date: "第三纪元 3019年3月8日", loc: "helms_deep", summary: "北方游侠赶来支援，阿拉贡携莱戈拉斯与吉姆利踏入幽暗的亡者之道，召唤背誓亡灵履行古老誓言。" },
       { id: 46, vol: 3, book: 5, num: 3, title: "洛汗集结", en: "The Muster of Rohan", date: "第三纪元 3019年3月10日", loc: "edoras", summary: "刚铎红箭传信求援，希优顿王在登哈罗集结六千骑兵。梅里与乔装成骑士的伊欧雯秘密随军南下。" },
-      { id: 47, vol: 3, book: 5, num: 4, title: "刚铎围城", en: "The Siege of Gondor", date: "第三纪元 3019年3月14日", loc: "minas_tirith", summary: "魔多大军兵临城下，法拉米尔重伤撤回，迪耐瑟陷入绝望。破城槌击碎白城大门之际，北方传来洛汗号角声。" },
+      { id: 47, vol: 3, book: 5, num: 4, title: "刚铎围城", en: "The Siege of Gondor", date: "第三纪元 3019年3月14日", loc: "minas_tirith", summary: "魔多大军兵临城下，法拉米尔重伤撤回，迪耐瑟陷入绝望。破城槌葛龙得击碎白城大门之际，北方传来洛汗号角声。" },
       { id: 48, vol: 3, book: 5, num: 5, title: "洛汗人的冲锋", en: "The Ride of the Rohirrim", date: "第三纪元 3019年3月15日", loc: "minas_tirith", summary: "在野人部族引路下，洛汗大军绕过敌军封锁，于破晓时分冲上帕兰诺平原，直扑围城魔多大军。" },
       { id: 49, vol: 3, book: 5, num: 6, title: "帕兰诺平原战役", en: "The Battle of the Pelennor Fields", date: "第三纪元 3019年3月15日", loc: "minas_tirith", summary: "希优顿王壮烈战死，伊欧雯与梅里合力斩杀安格玛巫王。阿拉贡率南方援军乘黑帆船及时登陆，大败敌军。" },
       { id: 50, vol: 3, book: 5, num: 7, title: "迪耐瑟的火葬柴堆", en: "The Pyre of Denethor", date: "第三纪元 3019年3月15日", loc: "minas_tirith", summary: "疯狂的迪耐瑟企图携重伤的法拉米尔自焚，皮平急召甘道夫救下法拉米尔，迪耐瑟怀抱真知晶球葬身火海。" },
@@ -554,118 +661,34 @@
     ];
 
     // =========================================================================
-    // 2. LOCATIONS (Mapped to generated parchment map 1000 x 562.5)
+    // 2. LOCATIONS
     // =========================================================================
     const LOCATIONS = {
-      grey_havens: {
-        id: "grey_havens", name: "灰港岸", en: "Grey Havens", x: 132, y: 188, unlock: 62,
-        region: "林顿 · 隆恩湾",
-        desc: "中土大陆最西端的精灵港口，由造船者奇尔丹镇守，精灵与持戒人由此乘白船西渡阿门洲。"
-      },
-      shire: {
-        id: "shire", name: "夏尔 · 霍比屯", en: "The Shire", x: 242, y: 178, unlock: 1,
-        region: "伊利雅德西部",
-        desc: "宁静肥沃的丘陵乡野，霍比特人的家园，袋底洞正坐落于霍比屯的山坡之上。"
-      },
-      old_forest: {
-        id: "old_forest", name: "老林子与古墓岗", mapLabel: "老林子", en: "Old Forest & Barrow-downs", x: 292, y: 212, unlock: 6,
-        region: "夏尔以东",
-        desc: "古老而怀有敌意的密林，以及笼罩在迷雾中的古代王陵丘陵，汤姆·邦巴迪尔居住于此。"
-      },
-      bree: {
-        id: "bree", name: "布理", en: "Bree", x: 335, y: 185, unlock: 9,
-        region: "东西大道交汇处",
-        desc: "人类与霍比特人混居的古老集镇，镇上的跃马旅店是旅人交换消息的枢纽。"
-      },
-      weathertop: {
-        id: "weathertop", name: "风云顶", en: "Weathertop", x: 392, y: 175, unlock: 11,
-        region: "风云丘陵南端",
-        desc: "古代阿尔诺王国的瞭望塔废墟（阿蒙苏尔），俯瞰东西大道，地势险要。"
-      },
-      rivendell: {
-        id: "rivendell", name: "瑞文戴尔", en: "Rivendell", x: 468, y: 170, unlock: 12,
-        region: "迷雾山脉西麓深谷",
-        desc: "埃尔隆德建立的隐秘精灵山谷（伊姆拉崔），被称为“大海以东最后一处温馨庇护所”。"
-      },
-      caradhras: {
-        id: "caradhras", name: "卡拉德拉斯山口", en: "Pass of Caradhras", x: 488, y: 228, unlock: 15,
-        region: "迷雾山脉中段",
-        desc: "被称为“残酷的红角峰”的高海拔雪山隘口，常年暴雪肆虐，难以逾越。"
-      },
-      moria: {
-        id: "moria", name: "摩瑞亚", en: "Khazad-dûm / Moria", x: 486, y: 256, unlock: 16,
-        region: "迷雾山脉地底",
-        desc: "昔日最宏伟的矮人地下王国凯萨督姆，如今沦为黑暗、半兽人与远古阴影盘踞的矿坑。"
-      },
-      lothlorien: {
-        id: "lothlorien", name: "罗斯洛立安", en: "Lothlórien", x: 608, y: 255, unlock: 18,
-        region: "安都因河畔黄金森林",
-        desc: "由凯兰崔尔与凯勒鹏守护的金色林海，时间仿佛在此放缓，隔绝了外界的阴影。"
-      },
-      amon_hen: {
-        id: "amon_hen", name: "阿蒙汉", en: "Amon Hen", x: 590, y: 330, unlock: 21,
-        region: "劳罗斯瀑布西岸",
-        desc: "安都因河畔的“视界之丘”，山顶留有古代刚铎的瞭望石座，也是护戒同盟分道扬镳之地。"
-      },
-      fangorn: {
-        id: "fangorn", name: "法贡森林", en: "Fangorn Forest", x: 496, y: 310, unlock: 25,
-        region: "迷雾山脉东南麓",
-        desc: "中土现存最古老的原始密林，牧树人“恩特”世代隐居并守护着这片林海。"
-      },
-      isengard: {
-        id: "isengard", name: "艾辛格", en: "Isengard", x: 444, y: 326, unlock: 14,
-        region: "迷雾山脉南端",
-        desc: "环形石墙围护的要塞，中央矗立着坚不可摧的黑色欧散克塔，为白袍萨鲁曼的居所。"
-      },
-      edoras: {
-        id: "edoras", name: "埃多拉斯", en: "Edoras", x: 512, y: 376, unlock: 24,
-        region: "洛汗平原 · 白色山脉北麓",
-        desc: "洛汗王国的都城，山丘之巅的金色大厅梅杜西尔德是骠骑之王的宫殿。"
-      },
-      helms_deep: {
-        id: "helms_deep", name: "圣盔谷", en: "Helm's Deep", x: 462, y: 386, unlock: 29,
-        region: "白色山脉北侧峡谷",
-        desc: "依山而建的天然防线与号角堡要塞，洛汗人在危难时期退守的最后堡垒。"
-      },
-      dead_marshes: {
-        id: "dead_marshes", name: "死亡沼泽", en: "Dead Marshes", x: 632, y: 366, unlock: 35,
-        region: "埃敏穆伊东南",
-        desc: "第二纪元末期大战遗址演变成的阴森泥沼，水面下隐约可见逝去战士的幻影与鬼火。"
-      },
-      black_gate: {
-        id: "black_gate", name: "黑门", en: "The Black Gate (Morannon)", x: 688, y: 378, unlock: 36,
-        region: "魔多西北隘口",
-        desc: "封锁魔多西北入口的巨型钢铁城墙与两座尖牙塔，重兵把守，几乎无法强攻。"
-      },
-      ithilien: {
-        id: "ithilien", name: "伊西利恩", en: "Ithilien", x: 650, y: 412, unlock: 37,
-        region: "安都因河东岸",
-        desc: "昔日刚铎最秀美的林地行省，虽邻近魔多，仍保有清泉、香草与游侠秘密据点。"
-      },
-      minas_tirith: {
-        id: "minas_tirith", name: "米那斯提力斯", en: "Minas Tirith", x: 614, y: 434, unlock: 44,
-        region: "刚铎 · 白色山脉东端",
-        desc: "七层同心白墙依山而建的刚铎都城，人类抵御魔多阴影的最前线堡垒。"
-      },
-      cirith_ungol: {
-        id: "cirith_ungol", name: "奇立斯乌苟", en: "Cirith Ungol", x: 684, y: 438, unlock: 41,
-        region: "暗影山脉西脊",
-        desc: "意为“蜘蛛裂口”的高山险道，俯瞰魔古尔谷，地道深处潜伏着古老巨蛛尸罗。"
-      },
-      mount_doom: {
-        id: "mount_doom", name: "末日火山", en: "Mount Doom (Orodruin)", x: 725, y: 412, unlock: 2,
-        region: "魔多 · 戈埚洛斯平原",
-        desc: "索伦铸造至尊魔戒的烈焰火山，也是整个中土唯一能够将其彻底熔毁之处。"
-      },
-      barad_dur: {
-        id: "barad_dur", name: "巴拉多", en: "Barad-dûr", x: 808, y: 404, unlock: 2,
-        region: "魔多深处",
-        desc: "黑暗魔君索伦的黑塔要塞，塔顶燃烧着永不闭合的无眼睑之眼，俯瞰整片中土。"
-      }
+      grey_havens: { id: "grey_havens", name: "灰港岸", en: "Grey Havens", x: 132, y: 188, unlock: 62, region: "林顿 · 隆恩湾", desc: "中土大陆最西端的精灵港口，由造船者奇尔丹镇守，精灵与持戒人由此乘白船西渡阿门洲。" },
+      shire: { id: "shire", name: "夏尔 · 霍比屯", en: "The Shire", x: 242, y: 178, unlock: 1, region: "伊利雅德西部", desc: "宁静肥沃的丘陵乡野，霍比特人的家园，袋底洞正坐落于霍比屯的山坡之上。" },
+      old_forest: { id: "old_forest", name: "老林子与古墓岗", mapLabel: "老林子", en: "Old Forest & Barrow-downs", x: 292, y: 212, unlock: 6, region: "夏尔以东", desc: "古老而怀有敌意的密林，以及笼罩在迷雾中的古代王陵丘陵，汤姆·邦巴迪尔居住于此。" },
+      bree: { id: "bree", name: "布理", en: "Bree", x: 335, y: 185, unlock: 9, region: "东西大道交汇处", desc: "人类与霍比特人混居的古老集镇，镇上的跃马旅店是旅人交换消息的枢纽。" },
+      weathertop: { id: "weathertop", name: "风云顶", en: "Weathertop", x: 392, y: 175, unlock: 11, region: "风云丘陵南端", desc: "古代阿尔诺王国的瞭望塔废墟（阿蒙苏尔），俯瞰东西大道，地势险要。" },
+      rivendell: { id: "rivendell", name: "瑞文戴尔", en: "Rivendell", x: 468, y: 170, unlock: 12, region: "迷雾山脉西麓深谷", desc: "埃尔隆德建立的隐秘精灵山谷（伊姆拉崔），被称为“大海以东最后一处温馨庇护所”。" },
+      caradhras: { id: "caradhras", name: "卡拉德拉斯山口", en: "Pass of Caradhras", x: 488, y: 228, unlock: 15, region: "迷雾山脉中段", desc: "被称为“残酷的红角峰”的高海拔雪山隘口，常年暴雪肆虐，难以逾越。" },
+      moria: { id: "moria", name: "摩瑞亚", en: "Khazad-dûm / Moria", x: 486, y: 256, unlock: 16, region: "迷雾山脉地底", desc: "昔日最宏伟的矮人地下王国凯萨督姆，如今沦为黑暗、半兽人与远古阴影盘踞的矿坑。" },
+      lothlorien: { id: "lothlorien", name: "罗斯洛立安", en: "Lothlórien", x: 608, y: 255, unlock: 18, region: "安都因河畔黄金森林", desc: "由凯兰崔尔与凯勒鹏守护的金色林海，时间仿佛在此放缓，隔绝了外界的阴影。" },
+      amon_hen: { id: "amon_hen", name: "阿蒙汉", en: "Amon Hen", x: 590, y: 330, unlock: 21, region: "劳罗斯瀑布西岸", desc: "安都因河畔的“视界之丘”，山顶留有古代刚铎的瞭望石座，也是护戒同盟分道扬镳之地。" },
+      fangorn: { id: "fangorn", name: "法贡森林", en: "Fangorn Forest", x: 496, y: 310, unlock: 25, region: "迷雾山脉东南麓", desc: "中土现存最古老的原始密林，牧树人“恩特”世代隐居并守护着这片林海。" },
+      isengard: { id: "isengard", name: "艾辛格", en: "Isengard", x: 444, y: 326, unlock: 14, region: "迷雾山脉南端", desc: "环形石墙围护的要塞，中央矗立着坚不可摧的黑色欧散克塔，为白袍萨鲁曼的居所。" },
+      edoras: { id: "edoras", name: "埃多拉斯", en: "Edoras", x: 512, y: 376, unlock: 24, region: "洛汗平原 · 白色山脉北麓", desc: "洛汗王国的都城，山丘之巅的金色大厅梅杜西尔德是骠骑之王的宫殿。" },
+      helms_deep: { id: "helms_deep", name: "圣盔谷", en: "Helm's Deep", x: 462, y: 386, unlock: 29, region: "白色山脉北侧峡谷", desc: "依山而建的天然防线与号角堡要塞，洛汗人在危难时期退守的最后堡垒。" },
+      dead_marshes: { id: "dead_marshes", name: "死亡沼泽", en: "Dead Marshes", x: 632, y: 366, unlock: 35, region: "埃敏穆伊东南", desc: "第二纪元末期大战遗址演变成的阴森泥沼，水面下隐约可见逝去战士的幻影与鬼火。" },
+      black_gate: { id: "black_gate", name: "黑门", en: "The Black Gate (Morannon)", x: 688, y: 378, unlock: 36, region: "魔多西北隘口", desc: "封锁魔多西北入口的巨型钢铁城墙与两座尖牙塔，重兵把守，几乎无法强攻。" },
+      ithilien: { id: "ithilien", name: "伊西利恩", en: "Ithilien", x: 650, y: 412, unlock: 37, region: "安都因河东岸", desc: "昔日刚铎最秀美的林地行省，虽邻近魔多，仍保有清泉、香草与游侠秘密据点。" },
+      minas_tirith: { id: "minas_tirith", name: "米那斯提力斯", en: "Minas Tirith", x: 614, y: 434, unlock: 44, region: "刚铎 · 白色山脉东端", desc: "七层同心白墙依山而建的刚铎都城，人类抵御魔多阴影的最前线堡垒。" },
+      cirith_ungol: { id: "cirith_ungol", name: "奇立斯乌苟", en: "Cirith Ungol", x: 684, y: 438, unlock: 41, region: "暗影山脉西脊", desc: "意为“蜘蛛裂口”的高山险道，俯瞰魔古尔谷，地道深处潜伏着古老巨蛛尸罗。" },
+      mount_doom: { id: "mount_doom", name: "末日火山", en: "Mount Doom (Orodruin)", x: 725, y: 412, unlock: 2, region: "魔多 · 戈埚洛斯平原", desc: "索伦铸造至尊魔戒的烈焰火山，也是整个中土唯一能够将其彻底熔毁之处。" },
+      barad_dur: { id: "barad_dur", name: "巴拉多", en: "Barad-dûr", x: 808, y: 404, unlock: 2, region: "魔多深处", desc: "黑暗魔君索伦的黑塔要塞，塔顶燃烧着永不闭合的无眼睑之眼，俯瞰整片中土。" }
     };
 
     // =========================================================================
-    // 3. PROGRESSIVE CHARACTERS (26 Major Characters with Evolving Identities)
+    // 3. PROGRESSIVE CHARACTERS WITH FILM PORTRAITS & ACTORS
     // =========================================================================
     const FACTION_META = {
       fellowship: { label: "护戒同盟", color: "#2C5E43" },
@@ -679,6 +702,8 @@
     const CHARACTERS = [
       {
         id: "frodo", name: "弗罗多·巴金斯", short: "弗罗多", en: "Frodo Baggins",
+        actor: "伊利亚·伍德 (Elijah Wood)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/3/32/Frodo_%28FotR%29.png/revision/latest/scale-to-width-down/480?cb=20221006065757",
         firstAppear: 1, faction: "fellowship", race: "霍比特人",
         stages: [
           { ch: 1, title: "袋底洞继承人", status: "在夏尔生活", desc: "比尔博的侄子与继承人，生性温和聪敏，在生日宴后继承了袋底洞与那枚神秘戒指。" },
@@ -687,16 +712,12 @@
           { ch: 22, title: "孤行的持戒人", status: "与山姆东行魔多", desc: "为免魔戒腐化同伴，毅然脱离同盟，与忠实的山姆踏上前往魔多的绝路。" },
           { ch: 56, title: "完成使命的持戒人", status: "卸下重担", desc: "历经身心极限抵达末日火山，魔戒终被销毁。旧伤与记忆的余痛令他最终选择西渡灰港。" }
         ],
-        locTrack: [
-          [1, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"],
-          [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
-          [35, "dead_marshes"], [36, "black_gate"], [37, "ithilien"], [41, "cirith_ungol"],
-          [55, "mount_doom"], [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"],
-          [60, "bree"], [61, "shire"], [62, "grey_havens"]
-        ]
+        locTrack: [[1, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [35, "dead_marshes"], [36, "black_gate"], [37, "ithilien"], [41, "cirith_ungol"], [55, "mount_doom"], [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [61, "shire"], [62, "grey_havens"]]
       },
       {
         id: "sam", name: "山姆卫斯·詹吉", short: "山姆", en: "Samwise Gamgee",
+        actor: "肖恩·奥斯汀 (Sean Astin)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/2/20/Sam.jpg/revision/latest?cb=20070623123241",
         firstAppear: 1, faction: "fellowship", race: "霍比特人",
         stages: [
           { ch: 1, title: "袋底洞园丁", status: "在夏尔务农", desc: "弗罗多的忠实园丁，向往精灵与远方的故事。" },
@@ -704,16 +725,12 @@
           { ch: 43, title: "暂代持戒人", status: "孤身营救弗罗多", desc: "击败巨蛛尸罗后一度以为弗罗多遇难，鼓起全部勇气独自闯入奇立斯乌苟高塔救出主人。" },
           { ch: 56, title: "勇敢的山姆卫斯", status: "见证魔戒毁灭", desc: "背起力竭的弗罗多登上末日火山，以不屈的忠诚与希望撑起整场旅程。" }
         ],
-        locTrack: [
-          [1, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"],
-          [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
-          [35, "dead_marshes"], [36, "black_gate"], [37, "ithilien"], [41, "cirith_ungol"],
-          [55, "mount_doom"], [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"],
-          [60, "bree"], [61, "shire"], [62, "grey_havens"]
-        ]
+        locTrack: [[1, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [35, "dead_marshes"], [36, "black_gate"], [37, "ithilien"], [41, "cirith_ungol"], [55, "mount_doom"], [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [61, "shire"], [62, "grey_havens"]]
       },
       {
         id: "bilbo", name: "比尔博·巴金斯", short: "比尔博", en: "Bilbo Baggins",
+        actor: "伊恩·霍姆 (Ian Holm)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/8/87/Bilbo_Ian_Holm.png/revision/latest/scale-to-width-down/480?cb=20240716164413",
         firstAppear: 1, faction: "hobbits", race: "霍比特人",
         stages: [
           { ch: 1, title: "传奇老霍比特人", status: "告别夏尔远行", desc: "曾参与孤山远征的传奇冒险家，在111岁生日宴上放弃魔戒，离开夏尔踏上退休之旅。" },
@@ -724,23 +741,22 @@
       },
       {
         id: "gandalf", name: "甘道夫", short: "甘道夫", en: "Gandalf",
+        actor: "伊恩·麦克莱恩 (Ian McKellen)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/c/c9/Hobbit-poster-gandalf-ian-mckellen.jpg/revision/latest/scale-to-width-down/480?cb=20121103122039",
         firstAppear: 1, faction: "fellowship", race: "迈雅 · 巫师",
         stages: [
           { ch: 1, title: "灰袍甘道夫", status: "巡游中土", desc: "深受霍比特人喜爱的烟花大师与睿智巫师，暗中警觉着东方阴影的复苏。" },
           { ch: 14, title: "护戒同盟向导", status: "率领同盟南行", desc: "逃出萨鲁曼的囚禁后赶到瑞文戴尔，亲自带领护戒同盟南下。" },
           { ch: 17, title: "坠入深渊", status: "生死未卜", desc: "在凯萨督姆之桥独自阻挡远古炎魔，为保护同伴坠入摩瑞亚深渊。" },
-          { ch: 27, title: "白袍甘道夫", status: "重返中土", desc: "战胜炎魔后浴火重生，接替堕落的萨鲁曼成为白袍巫师，奔走集结自由人民。" },
-          { ch: 62, title: "使命圆满的智者", status: "乘船西渡", desc: "见证索伦覆灭与王者归来，在灰港岸功成身退，返回西方故土。" }
+          { ch: 27, title: "白袍甘道夫", status: "重返中土", portrait: "https://static.wikia.nocookie.net/lotr/images/7/70/Gandalf%3B_The_White.jpg/revision/latest?cb=20140110102343", desc: "战胜炎魔后浴火重生，接替堕落的萨鲁曼成为白袍巫师，奔走集结自由人民。" },
+          { ch: 62, title: "使命圆满的智者", status: "乘船西渡", portrait: "https://static.wikia.nocookie.net/lotr/images/7/70/Gandalf%3B_The_White.jpg/revision/latest?cb=20140110102343", desc: "见证索伦覆灭与王者归来，在灰港岸功成身退，返回西方故土。" }
         ],
-        locTrack: [
-          [1, "shire"], [13, "rivendell"], [15, "caradhras"], [16, "moria"],
-          [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"],
-          [44, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"],
-          [59, "rivendell"], [60, "bree"], [62, "grey_havens"]
-        ]
+        locTrack: [[1, "shire"], [13, "rivendell"], [15, "caradhras"], [16, "moria"], [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"], [44, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [62, "grey_havens"]]
       },
       {
         id: "pippin", name: "佩里格林·图克", short: "皮平", en: "Peregrin Took",
+        actor: "比利·博伊德 (Billy Boyd)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/1/16/FotR_-_Pippin_spotting_mushrooms.jpg/revision/latest/scale-to-width-down/480?cb=20190404140239",
         firstAppear: 3, faction: "fellowship", race: "霍比特人",
         stages: [
           { ch: 3, title: "好奇的年轻霍比特人", status: "随弗罗多同行", desc: "图克家族继承人，同盟中最年轻的成员，性格活泼冲动却心地赤诚。" },
@@ -748,15 +764,12 @@
           { ch: 44, title: "白城卫兵", status: "效忠刚铎", desc: "随甘道夫抵达米那斯提力斯，为报博罗米尔之恩宣誓效忠迪耐瑟，并在危急时刻救下法拉米尔。" },
           { ch: 61, title: "夏尔英雄", status: "收复家园", desc: "历经战火成长为沉稳的战士，与梅里共同带领夏尔民众驱逐沙基的匪帮。" }
         ],
-        locTrack: [
-          [3, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"],
-          [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
-          [25, "fangorn"], [30, "isengard"], [44, "minas_tirith"], [53, "black_gate"],
-          [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [61, "shire"]
-        ]
+        locTrack: [[3, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [25, "fangorn"], [30, "isengard"], [44, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [61, "shire"]]
       },
       {
         id: "merry", name: "梅里亚多克·烈酒鹿", short: "梅里", en: "Meriadoc Brandybuck",
+        actor: "多米尼克·莫纳汉 (Dominic Monaghan)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/d/d6/Merry_in_Hobbiton.jpg/revision/latest/scale-to-width-down/415?cb=20240929045555",
         firstAppear: 5, faction: "fellowship", race: "霍比特人",
         stages: [
           { ch: 5, title: "精明的巴克兰友人", status: "策应离开夏尔", desc: "行事细致、熟悉地理的霍比特人，早早识破弗罗多的计划并暗中准备好行李与小马。" },
@@ -764,15 +777,12 @@
           { ch: 46, title: "洛汗侍从", status: "随洛汗骑兵出征", desc: "向希优顿王效忠，在帕兰诺平原战役中与伊欧雯联手重创安格玛巫王。" },
           { ch: 61, title: "水边之战指挥官", status: "守护夏尔", desc: "凭借实战经验指挥霍比特人赢得水边之战，令夏尔重获自由。" }
         ],
-        locTrack: [
-          [5, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"],
-          [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
-          [25, "fangorn"], [30, "isengard"], [46, "edoras"], [48, "minas_tirith"],
-          [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [61, "shire"]
-        ]
+        locTrack: [[5, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [25, "fangorn"], [30, "isengard"], [46, "edoras"], [48, "minas_tirith"], [58, "minas_tirith"], [59, "rivendell"], [60, "bree"], [61, "shire"]]
       },
       {
         id: "tom", name: "汤姆·邦巴迪尔", short: "汤姆", en: "Tom Bombadil",
+        actor: "原著角色（电影三部曲未登场）",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/c/c7/Tom_bombadil.jpg/revision/latest/scale-to-width-down/480?cb=20191015154251",
         firstAppear: 6, faction: "other", race: "古老的林间主人",
         stages: [
           { ch: 6, title: "老林子的主人", status: "隐居老林子", desc: "身着蓝衣黄靴、爱唱歌的神秘长者，比河流与树木更古老，至尊魔戒对他完全无效。" }
@@ -781,6 +791,8 @@
       },
       {
         id: "aragorn", name: "阿拉贡", short: "大步佬", en: "Aragorn / Strider",
+        actor: "维果·莫滕森 (Viggo Mortensen)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/d/de/Viggo_Mortensen_as_Aragorn_in-chainmail-waist_up.jpg/revision/latest/scale-to-width-down/480?cb=20240829043758",
         firstAppear: 9, faction: "fellowship", race: "人类 · 登丹人",
         stages: [
           { ch: 9, displayName: "大步佬", title: "布理的神秘游侠", status: "在跃马旅店观察", desc: "饱经风霜的北方游侠，行踪诡秘却对黑骑士了如指掌，主动提出护送霍比特人。" },
@@ -789,15 +801,12 @@
           { ch: 45, displayName: "阿拉贡", title: "亡者召唤者", status: "踏入亡者之道", desc: "以伊西铎继承人身份召唤背誓亡灵，肃清南方海盗并率援军驰援帕兰诺平原。" },
           { ch: 58, displayName: "伊力萨王 · 阿拉贡", title: "重联王国国王", status: "加冕登基", desc: "于白城加冕为刚铎与阿尔诺之王，迎娶精灵公主阿尔温，开启人类纪元。" }
         ],
-        locTrack: [
-          [9, "bree"], [11, "weathertop"], [12, "rivendell"], [15, "caradhras"], [16, "moria"],
-          [18, "lothlorien"], [21, "amon_hen"], [24, "edoras"], [27, "fangorn"], [28, "edoras"],
-          [29, "helms_deep"], [30, "isengard"], [45, "helms_deep"], [49, "minas_tirith"],
-          [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"]
-        ]
+        locTrack: [[9, "bree"], [11, "weathertop"], [12, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [24, "edoras"], [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"], [45, "helms_deep"], [49, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"]]
       },
       {
         id: "nazgul", name: "安格玛巫王 · 戒灵", short: "戒灵", en: "Witch-king & Nazgûl",
+        actor: "劳伦斯·马克奥雷 (Lawrence Makoare)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/d/de/Witch-King_%28Minas_Tirith%29.jpg/revision/latest?cb=20111001133347",
         firstAppear: 3, faction: "shadow", race: "戒灵",
         stages: [
           { ch: 3, title: "黑骑士", status: "四处搜寻魔戒", desc: "身披黑袍的恐怖骑手，曾是受九枚人类魔戒腐化的凡人国王，如今是索伦最致命的猎犬。" },
@@ -805,13 +814,12 @@
           { ch: 47, title: "魔多大军统帅", status: "围攻米那斯提力斯", desc: "驾驭暗影翼兽统领刚铎围城战，在帕兰诺平原战场上无人能挡。" },
           { ch: 49, title: "陨落的巫王", status: "已阵亡", desc: "在帕兰诺平原遭梅里以古墓短剑破除魔咒，最终被伊欧雯一剑斩杀。" }
         ],
-        locTrack: [
-          [3, "shire"], [9, "bree"], [11, "weathertop"], [12, "rivendell"], [13, "barad_dur"],
-          [35, "dead_marshes"], [41, "cirith_ungol"], [47, "minas_tirith"]
-        ]
+        locTrack: [[3, "shire"], [9, "bree"], [11, "weathertop"], [12, "rivendell"], [13, "barad_dur"], [35, "dead_marshes"], [41, "cirith_ungol"], [47, "minas_tirith"]]
       },
       {
         id: "sauron", name: "索伦", short: "索伦", en: "Sauron",
+        actor: "萨拉·贝克 (Sala Baker)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/9/90/Sauron-2.jpg/revision/latest?cb=20110508182634",
         firstAppear: 2, faction: "shadow", race: "迈雅 · 黑暗魔君",
         stages: [
           { ch: 2, title: "魔多黑暗魔君", status: "在巴拉多蓄势", desc: "至尊魔戒的铸造者，虽失去实体却重聚大军，正竭尽全力搜寻失落的魔戒。" },
@@ -822,6 +830,8 @@
       },
       {
         id: "gollum", name: "咕噜 / 史麦戈", short: "咕噜", en: "Gollum / Sméagol",
+        actor: "安迪·瑟金斯 (Andy Serkis)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/6/64/Gollum_-_Two_Towers.png/revision/latest/scale-to-width-down/480?cb=20210117024459",
         firstAppear: 2, faction: "shadow", race: "河岸霍比特后裔",
         stages: [
           { ch: 2, title: "失落的旧持戒人", status: "行踪成谜", desc: "曾被魔戒扭曲心智长达五百年的生物，在迷雾山脉遗失魔戒后被魔多拷问，泄露出“夏尔”与“巴金斯”。" },
@@ -830,13 +840,12 @@
           { ch: 42, title: "背叛者", status: "引诱二人入局", desc: "最终屈服于对魔戒的执念，将弗罗多与山姆引入巨蛛尸罗的巢穴。" },
           { ch: 56, title: "执念的终点", status: "坠入末日火山", desc: "在末日裂隙前咬断弗罗多手指夺回魔戒，狂喜之下失足坠入岩浆，意外完成了毁戒宿命。" }
         ],
-        locTrack: [
-          [16, "moria"], [21, "amon_hen"], [35, "dead_marshes"], [36, "black_gate"],
-          [37, "ithilien"], [41, "cirith_ungol"], [55, "mount_doom"]
-        ]
+        locTrack: [[16, "moria"], [21, "amon_hen"], [35, "dead_marshes"], [36, "black_gate"], [37, "ithilien"], [41, "cirith_ungol"], [55, "mount_doom"]]
       },
       {
         id: "elrond", name: "埃尔隆德", short: "埃尔隆德", en: "Elrond",
+        actor: "雨果·维文 (Hugo Weaving)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/9/9f/Elrond_of_Rivendell.jpg/revision/latest/scale-to-width-down/309?cb=20230718101143",
         firstAppear: 13, faction: "elves", race: "半精灵",
         stages: [
           { ch: 13, title: "瑞文戴尔领主", status: "镇守瑞文戴尔", desc: "睿智的半精灵领主，亲历第二纪元末期大战，治愈弗罗多并主持决定中土命运的会议。" },
@@ -846,6 +855,8 @@
       },
       {
         id: "arwen", name: "阿尔温", short: "阿尔温", en: "Arwen Undómiel",
+        actor: "丽芙·泰勒 (Liv Tyler)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/6/64/Arwen_-_The_Fellowship_Of_The_Ring.jpg/revision/latest/scale-to-width-down/309?cb=20210625164207",
         firstAppear: 13, faction: "elves", race: "半精灵",
         stages: [
           { ch: 13, title: "暮星公主", status: "居于瑞文戴尔", desc: "埃尔隆德之女，容貌宛若远古的露西恩，与阿拉贡早有深厚情缘。" },
@@ -855,44 +866,42 @@
       },
       {
         id: "legolas", name: "莱戈拉斯", short: "莱戈拉斯", en: "Legolas",
+        actor: "奥兰多·布鲁姆 (Orlando Bloom)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/2/2a/The-hobbit-orlando-bloom_legolas.jpg/revision/latest/scale-to-width-down/480?cb=20131106194519",
         firstAppear: 14, faction: "fellowship", race: "精灵",
         stages: [
           { ch: 14, title: "幽暗密林王子", status: "护戒同盟成员", desc: "精灵王瑟兰督伊之子，箭术出神入化，代表精灵一族加入护戒同盟。" },
           { ch: 23, title: "三猎手之一", status: "并肩征战", desc: "与吉姆利化干戈为深厚挚友，随阿拉贡穿越洛汗、守卫圣盔谷并踏入亡者之道。" }
         ],
-        locTrack: [
-          [14, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
-          [24, "edoras"], [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"],
-          [45, "helms_deep"], [49, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"]
-        ]
+        locTrack: [[14, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [24, "edoras"], [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"], [45, "helms_deep"], [49, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"]]
       },
       {
         id: "gimli", name: "吉姆利", short: "吉姆利", en: "Gimli",
+        actor: "约翰·里斯-戴维斯 (John Rhys-Davies)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/2/2e/Forty-Two.jpg/revision/latest/scale-to-width-down/480?cb=20230510233809",
         firstAppear: 14, faction: "fellowship", race: "矮人",
         stages: [
           { ch: 14, title: "格罗因之子", status: "护戒同盟成员", desc: "孤山矮人勇士，手持战斧、性情豪爽，代表矮人一族加入同盟。" },
           { ch: 20, title: "精灵之友", status: "缔结跨越种族的情谊", desc: "在罗斯洛立安折服于凯兰崔尔的优雅，并与莱戈拉斯结为生死之交，此后并肩鏖战中土。" }
         ],
-        locTrack: [
-          [14, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
-          [24, "edoras"], [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"],
-          [45, "helms_deep"], [49, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"]
-        ]
+        locTrack: [[14, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"], [24, "edoras"], [27, "fangorn"], [28, "edoras"], [29, "helms_deep"], [30, "isengard"], [45, "helms_deep"], [49, "minas_tirith"], [53, "black_gate"], [57, "ithilien"], [58, "minas_tirith"]]
       },
       {
         id: "boromir", name: "博罗米尔", short: "博罗米尔", en: "Boromir",
+        actor: "肖恩·宾 (Sean Bean)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/b/b4/Seanbean_boromir.jpg/revision/latest/scale-to-width-down/480?cb=20110327195115",
         firstAppear: 14, faction: "fellowship", race: "人类 · 刚铎",
         stages: [
           { ch: 14, title: "刚铎摄政王长子", status: "护戒同盟成员", desc: "骁勇善战的刚铎统帅，因预言梦境北上瑞文戴尔，渴望获得强大力量拯救濒危的家园。" },
           { ch: 22, title: "受魔戒诱惑的战士", status: "内心动摇", desc: "在拯救刚铎的焦虑驱动下，一时迷失向弗罗多强索魔戒，随即幡然悔悟。" },
           { ch: 23, title: "壮烈牺牲的勇士", status: "已阵亡", desc: "在阿蒙汉为保护梅里与皮平身中数箭力战而死，临终承认阿拉贡为自己的国王。" }
         ],
-        locTrack: [
-          [14, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"]
-        ]
+        locTrack: [[14, "rivendell"], [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"]]
       },
       {
         id: "saruman", name: "萨鲁曼", short: "萨鲁曼", en: "Saruman",
+        actor: "克里斯托弗·李 (Christopher Lee)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/0/0c/Christopher_Lee_as_Saruman.jpg/revision/latest?cb=20170127113833",
         firstAppear: 14, faction: "shadow", race: "迈雅 · 巫师",
         stages: [
           { ch: 14, title: "叛变的白袍巫师", status: "盘踞艾辛格", desc: "昔日白道会首领，因沉迷权力与魔戒研究而堕落，囚禁甘道夫并在艾辛格暗中打造大军。" },
@@ -903,6 +912,8 @@
       },
       {
         id: "galadriel", name: "凯兰崔尔", short: "凯兰崔尔", en: "Galadriel",
+        actor: "凯特·布兰切特 (Cate Blanchett)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/c/cb/Galadriel.jpg/revision/latest/scale-to-width-down/309?cb=20151015204512",
         firstAppear: 18, faction: "elves", race: "精灵",
         stages: [
           { ch: 18, title: "黄金森林女皇", status: "守护罗斯洛立安", desc: "中土最尊贵睿智的精灵女皇之一，持有水之戒南雅，经受住至尊魔戒的诱惑并慷慨援助同盟。" },
@@ -912,6 +923,8 @@
       },
       {
         id: "eomer", name: "伊欧墨", short: "伊欧墨", en: "Éomer",
+        actor: "卡尔·厄本 (Karl Urban)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/b/b9/Eomer_-_Close_up.PNG/revision/latest/scale-to-width-down/480?cb=20120922113500",
         firstAppear: 24, faction: "men", race: "人类 · 洛汗",
         stages: [
           { ch: 24, title: "洛汗第三元帅", status: "率骑兵巡防", desc: "希优顿王的外甥，忠勇刚直，违抗葛力马禁令率部歼灭强兽人并赠马给三猎手。" },
@@ -921,6 +934,8 @@
       },
       {
         id: "treebeard", name: "树须", short: "树须", en: "Treebeard / Fangorn",
+        actor: "约翰·里斯-戴维斯配音 (John Rhys-Davies)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/2/23/TreebeardatIsengard.png/revision/latest/scale-to-width-down/480?cb=20210117035345",
         firstAppear: 26, faction: "other", race: "树人 · 恩特",
         stages: [
           { ch: 26, title: "法贡牧树人", status: "守护法贡森林", desc: "行走于中土最古老的生灵，语速缓慢却蕴含雷霆之怒，率树人攻破艾辛格。" }
@@ -929,6 +944,8 @@
       },
       {
         id: "theoden", name: "希优顿", short: "希优顿", en: "Théoden",
+        actor: "伯纳德·希尔 (Bernard Hill)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/1/13/King_Theoden_1.jpg/revision/latest/scale-to-width-down/340?cb=20150313135224",
         firstAppear: 28, faction: "men", race: "人类 · 洛汗",
         stages: [
           { ch: 28, title: "洛汗国王", status: "摆脱阴霾重振旗鼓", desc: "曾在葛力马毒言下萎靡不振，在甘道夫唤醒后重拾王者风范，亲率洛汗子民死守圣盔谷。" },
@@ -938,6 +955,8 @@
       },
       {
         id: "eowyn", name: "伊欧雯", short: "伊欧雯", en: "Éowyn",
+        actor: "米兰达·奥图 (Miranda Otto)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/9/97/Eowyn-wiki.jpg/revision/latest/scale-to-width-down/480?cb=20210117032352",
         firstAppear: 28, faction: "men", race: "人类 · 洛汗",
         stages: [
           { ch: 28, title: "洛汗白衣盾女", status: "守望埃多拉斯", desc: "希优顿王的外甥女，伊欧墨之妹，不甘困守深宫，渴望如战士般在疆场建功。" },
@@ -948,6 +967,8 @@
       },
       {
         id: "grima", name: "葛力马 · 巧言舌头", short: "葛力马", en: "Gríma Wormtongue",
+        actor: "布拉德·道里夫 (Brad Dourif)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/1/19/Gr%C3%ADma_Wormtongue.jpg/revision/latest/scale-to-width-down/480?cb=20210615133104",
         firstAppear: 28, faction: "shadow", race: "人类",
         stages: [
           { ch: 28, title: "希优顿的佞臣", status: "被逐出金殿", desc: "萨鲁曼安插在洛汗王身边的密探，以谗言削弱国王意志，败露后逃往艾辛格。" },
@@ -957,6 +978,8 @@
       },
       {
         id: "faramir", name: "法拉米尔", short: "法拉米尔", en: "Faramir",
+        actor: "大卫·文翰 (David Wenham)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/4/43/Faramir.jpg/revision/latest/scale-to-width-down/480?cb=20071211235438",
         firstAppear: 37, faction: "men", race: "人类 · 刚铎",
         stages: [
           { ch: 37, title: "伊西利恩游侠统领", status: "前线游击", desc: "博罗米尔之弟，虽常被父亲冷落，却比兄长更为明智沉静，毅然拒绝了魔戒的诱惑。" },
@@ -967,6 +990,8 @@
       },
       {
         id: "shelob", name: "尸罗", short: "尸罗", en: "Shelob",
+        actor: "维塔数码 CG 生物",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/5/51/Shelob.jpg/revision/latest?cb=20191024092025",
         firstAppear: 42, faction: "shadow", race: "远古巨蛛",
         stages: [
           { ch: 42, title: "奇立斯乌苟暗影巨蛛", status: "盘踞山道隧道", desc: "昂哥立安的恐怖后裔，不效忠于任何阵营，只渴求吞噬一切闯入地道的生灵，最终被山姆重创击退。" }
@@ -975,6 +1000,8 @@
       },
       {
         id: "denethor", name: "迪耐瑟二世", short: "迪耐瑟", en: "Denethor II",
+        actor: "约翰·诺布尔 (John Noble)",
+        portrait: "https://static.wikia.nocookie.net/lotr/images/9/98/Lord_Denethor.jpg/revision/latest/scale-to-width-down/340?cb=20150330023544",
         firstAppear: 44, faction: "men", race: "人类 · 刚铎",
         stages: [
           { ch: 44, title: "刚铎摄政王", status: "执掌米那斯提力斯", desc: "博罗米尔与法拉米尔之父，精明骄傲，因长子战死与暗中使用真知晶球而逐渐被绝望吞噬。" },
@@ -985,9 +1012,243 @@
     ];
 
     // =========================================================================
-    // 4. PROGRESSIVE RELATIONSHIPS (Unlock & Evolve by Chapter)
+    // 4. WEAPONS & ARTIFACTS (Spoiler-Safe Progression)
     // =========================================================================
-    // type: "ally" | "kin" | "conflict" | "complex"
+    const WEAPONS = [
+      {
+        id: "one_ring", name: "至尊魔戒", en: "The One Ring", category: "圣物", unlock: 1,
+        wielder: "frodo", origin: "第二纪元约 1600 年 · 末日火山",
+        image: "https://static.wikia.nocookie.net/lotr/images/0/0d/The_One_Ring_on_a_map_of_Middle-earth.jpg/revision/latest/scale-to-width-down/480?cb=20200305221819",
+        inscription: "Ash nazg durbatulûk... 至尊戒，驭众戒",
+        stages: [
+          { ch: 1, desc: "一枚看似朴素的素金指环，戴上后可令凡人隐身，却也会延缓衰老并悄然侵蚀持有者的意志。" },
+          { ch: 2, desc: "索伦在末日火山秘密铸造的主戒，融入了他的大半力量，遇烈火会浮现黑暗语腾格瓦铭文，唯有在末日火山裂隙中才能彻底销毁。" },
+          { ch: 56, desc: "随咕噜一同坠入末日火山岩浆，魔戒熔毁，索伦的霸业与戒灵的束缚随之彻底终结。" }
+        ]
+      },
+      {
+        id: "barrow_blade", name: "古墓短剑", en: "Barrow-blades", category: "武器", unlock: 8,
+        wielder: "merry", origin: "第三纪元 · 阿尔诺登丹人",
+        image: "",
+        inscription: "铭刻克制安格玛魔咒的北方符文",
+        stages: [
+          { ch: 8, desc: "汤姆·邦巴迪尔从古墓岗宝藏中赠予四名霍比特人的古老短剑，剑身雕有红金交织的蛇形纹路。" },
+          { ch: 49, desc: "梅里在帕兰诺平原用这柄专为对抗安格玛锻造的短剑刺中巫王膝后，破除了连普通刀剑都无法伤及的不死魔咒。" }
+        ]
+      },
+      {
+        id: "morgul_blade", name: "魔古尔之刃", en: "Morgul-blade", category: "邪器", unlock: 11,
+        wielder: "nazgul", origin: "米那斯魔古尔 · 戒灵邪术",
+        image: "https://static.wikia.nocookie.net/lotr/images/2/28/Morgul_Blade_1.JPG/revision/latest/scale-to-width-down/480?cb=20150509124543",
+        inscription: "幽影诅咒之刃",
+        stages: [
+          { ch: 11, desc: "安格玛巫王在风云顶刺伤弗罗多的邪恶匕首。刀刃在阳光下化为青烟，但断留在伤口的剑尖会不断游向心脏，将受害者化为戒灵奴仆。" }
+        ]
+      },
+      {
+        id: "sting", name: "刺针", en: "Sting", category: "武器", unlock: 13,
+        wielder: "frodo", origin: "第一纪元 · 贡多林精灵",
+        image: "https://static.wikia.nocookie.net/lotr/images/5/5d/Sting_with_scabbard.jpg/revision/latest/scale-to-width-down/466?cb=20140527085852",
+        inscription: "半兽人逼近时剑身泛起冷冽蓝光",
+        stages: [
+          { ch: 13, desc: "比尔博在瑞文戴尔赠予弗罗多的精灵短剑。对精灵而言仅如匕首，对霍比特人却恰是一柄称手利剑，遇半兽人会发出蓝光示警。" },
+          { ch: 42, desc: "山姆在尸罗巢穴中挥舞刺针斩断巨蛛坚韧如铁的蛛网，并重创了几乎刀枪不入的尸罗。" }
+        ]
+      },
+      {
+        id: "mithril", name: "秘银锁子甲", en: "Mithril Shirt", category: "护甲", unlock: 13,
+        wielder: "frodo", origin: "摩瑞亚矮人秘银精工",
+        image: "",
+        inscription: "价值胜过整座夏尔的银白宝甲",
+        stages: [
+          { ch: 13, desc: "比尔博转赠给弗罗多的矮人秘银软甲，质地轻若羽毛、柔若亚麻，却比最坚硬的龙鳞更能抵御刀箭。" },
+          { ch: 16, desc: "在摩瑞亚马扎布尔大厅的混战中，这件锁子甲替弗罗多挡下了致命一矛，救回他的性命。" }
+        ]
+      },
+      {
+        id: "glamdring", name: "敌击剑（格拉姆德林）", en: "Glamdring", category: "武器", unlock: 13,
+        wielder: "gandalf", origin: "第一纪元 · 贡多林国王图尔巩",
+        image: "https://static.wikia.nocookie.net/lotr/images/2/28/Glamdring.jpg/revision/latest?cb=20110311214742",
+        inscription: "与刺针同源，半兽人惊恐地称其为“捶打者”",
+        stages: [
+          { ch: 13, desc: "甘道夫随身佩戴的古老精灵长剑，曾在第一纪元属于隐秘王国贡多林之王，在摩瑞亚与凯萨督姆之桥上大放光彩。" }
+        ]
+      },
+      {
+        id: "anduril", name: "安都瑞尔 · 西方之焰", en: "Andúril (Reforged Narsil)", category: "武器", unlock: 14,
+        wielder: "aragorn", origin: "第一纪元泰尔查铸造 · 瑞文戴尔重铸",
+        image: "https://static.wikia.nocookie.net/lotr/images/1/10/Anduril2.png/revision/latest?cb=20130120174607",
+        inscription: "日月七星纹章 · 断裂之剑重铸之日，王者归来",
+        stages: [
+          { ch: 14, desc: "前身为第二纪元斩断索伦手指的纳西尔圣剑。在护戒同盟出发前，瑞文戴尔的精灵铁匠将其重铸，阿拉贡为其命名“安都瑞尔”（西方之焰）。" },
+          { ch: 45, desc: "在亡者之道与帕兰诺平原上，圣剑光芒令敌人胆寒，成为伊力萨王正统血脉的象征。" }
+        ]
+      },
+      {
+        id: "three_rings", name: "精灵三戒", en: "The Three Rings of the Elves", category: "圣物", unlock: 14,
+        wielder: "galadriel", origin: "第二纪元 · 凯勒布理鹏",
+        image: "https://static.wikia.nocookie.net/lotr/images/7/79/Ringsofpower.jpg/revision/latest/scale-to-width-down/384?cb=20230925154841",
+        inscription: "火之戒纳雅 · 水之戒南雅 · 气之戒维雅",
+        stages: [
+          { ch: 14, desc: "由精灵工匠独立锻造、未受索伦触碰的三枚魔戒，不用于征战而用于治愈与留存美好。气之戒维雅由埃尔隆德守护，水之戒南雅归凯兰崔尔，火之戒纳雅则由奇尔丹托付给甘道夫。" }
+        ]
+      },
+      {
+        id: "horn_gondor", name: "刚铎号角", en: "Horn of Gondor", category: "圣物", unlock: 14,
+        wielder: "boromir", origin: "刚铎摄政王家族传承",
+        image: "https://static.wikia.nocookie.net/lotr/images/6/60/Horn_of_Gondor_fanfilm_poster.jpg/revision/latest/scale-to-width-down/340?cb=20201014182259",
+        inscription: "以银箍镶边的远古野牛巨角",
+        stages: [
+          { ch: 14, desc: "博罗米尔世代相传的号角，传说只要在刚铎境内吹响，必然会有人前来救援。" },
+          { ch: 23, desc: "博罗米尔在阿蒙汉力战至死前吹响号角，号角在激战中裂成两半，随后顺安都因河漂流回到刚铎。" }
+        ]
+      },
+      {
+        id: "phial", name: "凯兰崔尔的星光宝瓶", en: "Phial of Galadriel", category: "圣物", unlock: 20,
+        wielder: "frodo", origin: "罗斯洛立安 · 凯兰崔尔馈赠",
+        image: "https://static.wikia.nocookie.net/lotr/images/9/9f/FotR_-_Phial_of_Galadriel.jpg/revision/latest/scale-to-width-down/480?cb=20200229212958",
+        inscription: "盛满埃兰迪尔之星（精灵宝钻）清辉的泉水",
+        stages: [
+          { ch: 20, desc: "凯兰崔尔赠予弗罗多的水晶小瓶，内藏映照埃兰迪尔星光的清泉，在万物熄灭的黑暗中依然能燃起希望之光。" },
+          { ch: 42, desc: "在尸罗巢穴的绝对黑暗中，宝瓶光芒令巨蛛退却，成为弗罗多与山姆绝境求生的关键。" }
+        ]
+      },
+      {
+        id: "herugrim", name: "赫鲁格林", en: "Herugrim", category: "武器", unlock: 28,
+        wielder: "theoden", origin: "洛汗王室祖传佩剑",
+        image: "https://static.wikia.nocookie.net/lotr/images/0/04/Herugrim.jpg/revision/latest?cb=20170122060744",
+        inscription: "金饰双马首护手",
+        stages: [
+          { ch: 28, desc: "希优顿王的佩剑，曾被葛力马暗中藏匿在箱底。当国王摆脱迷惑重新握紧赫鲁格林时，洛汗的荣耀也随之苏醒。" }
+        ]
+      },
+      {
+        id: "guthwine", name: "古斯温", en: "Gúthwinë", category: "武器", unlock: 29,
+        wielder: "eomer", origin: "洛汗名剑",
+        image: "https://static.wikia.nocookie.net/lotr/images/0/00/EomerHelmet2.jpg/revision/latest/scale-to-width-down/462?cb=20110901144734",
+        inscription: "古英语意为“战友”",
+        stages: [
+          { ch: 29, desc: "伊欧墨随身佩戴的战剑，在圣盔谷号角堡与帕兰诺平原两次决定命运的大战中屡建奇功。" }
+        ]
+      },
+      {
+        id: "palantir", name: "真知晶球", en: "Palantíri", category: "圣物", unlock: 33,
+        wielder: "saruman", origin: "第一纪元 · 诺多精灵费艾诺所制",
+        image: "https://static.wikia.nocookie.net/lotr/images/a/a3/PalantirTRoP.png/revision/latest?cb=20261128133232",
+        inscription: "七颗跨越万里互联的远视黑晶球",
+        stages: [
+          { ch: 33, desc: "古代努门诺尔人带到中土的七颗通讯晶球。因索伦夺得了米那斯魔古尔的晶球，萨鲁曼与皮平在凝视欧散克晶球时皆被其反向窥探。" },
+          { ch: 50, desc: "刚铎摄政王迪耐瑟同样暗中使用米那斯提力斯的晶球，虽意志强悍未被奴役，却因索伦刻意展示的绝望幻象而崩溃。" }
+        ]
+      },
+      {
+        id: "grond", name: "葛龙得", en: "Grond", category: "攻城器", unlock: 47,
+        wielder: "nazgul", origin: "魔多铁炉锻造",
+        image: "https://static.wikia.nocookie.net/lotr/images/f/f3/Grond_arrives.png/revision/latest/scale-to-width-down/480?cb=20121127112154",
+        inscription: "以第一纪元魔苟斯战锤命名的巨狼破城槌",
+        stages: [
+          { ch: 47, desc: "长达百尺、以黑铁铸成恶狼头颅的巨型破城槌，由巨兽牵引、铭刻毁灭咒文，在安格玛巫王的咒语加持下撞碎了从未被攻破的米那斯提力斯大门。" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 5. MIDDLE-EARTH LORE COMPENDIUM & BOOK-VS-FILM DIFFERENCES
+    // =========================================================================
+    const LORE_ENTRIES = [
+      {
+        id: "ages", cat: "纪元历史", unlock: 1, title: "中土三大纪元简史",
+        sub: "从创世乐章到魔戒圣战",
+        content: "第一纪元以精灵与人类对抗第一代黑暗魔君魔苟斯为主线，最终引发愤怒之战令贝尔兰沉入海底；第二纪元见证努门诺尔王国兴衰、索伦诱骗精灵铸造力量之戒，以及精灵与人类最后同盟击溃索伦；《魔戒》的故事发生在第三纪元末期（3018 至 3019 年），随着至尊魔戒毁灭，精灵时代落幕，人类主导的第四纪元开启。"
+      },
+      {
+        id: "hobbits_branches", cat: "种族图谱", unlock: 1, title: "霍比特人的三大分支",
+        sub: "哈富特 · 斯图尔 · 法洛海德",
+        content: "霍比特人虽居于宁静的夏尔，血统却源自安都因河谷的三支：人数最多的哈富特人喜爱挖洞而居；体格较壮的斯图尔人亲近水域与划船（咕噜的先祖即出自此支）；身材略高、皮肤白皙的法洛海德人热爱森林与诗歌，图克家与烈酒鹿家多带此血统。"
+      },
+      {
+        id: "istari", cat: "巫师与神明", unlock: 2, title: "五位埃斯塔力（巫师团）",
+        sub: "维拉派往中土的迈雅使者",
+        content: "甘道夫与萨鲁曼并非凡人魔法师，而是与索伦同属“迈雅”阶层的次级神灵。第三纪元约 1000 年，西方维拉派遣五位迈雅化为老者形态前往中土，严禁他们以武力统治凡人，只能启发和团结自由人民抗击索伦。五位分别为：白袍萨鲁曼、灰袍甘道夫、褐袍拉达加斯特，以及远赴东方销声匿迹的两位蓝袍巫师。"
+      },
+      {
+        id: "languages", cat: "语言文字", unlock: 2, title: "精灵语与腾格瓦文字",
+        sub: "昆雅语 · 辛达语 · 黑暗语",
+        content: "托尔金先创造语言再构筑世界。昆雅语（Quenya）是精灵最古老的高贵雅语，常用于诗歌与铭文；辛达语（Sindarin）则是第三纪元中土精灵的日常通用语（如瑞文戴尔的精灵名“伊姆拉崔”）。至尊魔戒上刻的则是索伦发明的“黑暗语”，但借用了优美的精灵腾格瓦（Tengwar）字母书写。"
+      },
+      {
+        id: "dunedain", cat: "种族图谱", unlock: 10, title: "登丹人与南方王国刚铎",
+        sub: "努门诺尔流亡者的后裔",
+        content: "阿拉贡所属的“登丹人”（西方之人）是沉没岛国努门诺尔遗民的后代，体格高大、寿命远超常人（阿拉贡出场时已 87 岁）。他们在第二纪元末于中土建立北方阿尔诺与南方刚铎两大王国。北方王国早已覆灭，王室血脉沦为默默守护夏尔边境的游侠；南方刚铎则在国王绝嗣后由摄政王代管近千年。"
+      },
+      {
+        id: "elves_clans", cat: "种族图谱", unlock: 13, title: "诺多、辛达与西尔凡精灵",
+        sub: "曾见双圣树之光与留守中土的精灵",
+        content: "书中出现的精灵并非单一群体：凯兰崔尔属于曾渡海见过双圣树之光、后重返中土的“诺多精灵”，力量与智慧最为古老；埃尔隆德融合了精灵与人类血脉；莱戈拉斯所在的幽暗密林则是以从未西渡的“西尔凡林地精灵”为主体，由辛达精灵王室统治。"
+      },
+      {
+        id: "rohirrim", cat: "种族图谱", unlock: 24, title: "洛汗骠骑与刚铎的古老盟约",
+        sub: "伊欧誓言与红箭传信",
+        content: "洛汗人（伊欧之子）并非登丹人，而是与北方人类同源的游牧骑士民族。五百年前刚铎危难之际，年轻的伊欧率骑兵南下解围，刚铎摄政王将卡伦纳松草原永赐给他们建国，双方立下“伊欧誓言”守望相助。危急时刻，刚铎会派信使送去“红箭”并点燃白山烽火台。"
+      },
+      {
+        id: "ents", cat: "种族图谱", unlock: 26, title: "牧树人恩特与失落的树妻",
+        sub: "法贡森林的古老守护者",
+        content: "恩特（树人）是创世初期大地女神雅凡娜为保护森林免遭矮人斧头砍伐而呼唤诞生的“牧树者”。随着漫长岁月流逝，喜爱开阔农田的雌性树人（树妻）与喜爱原始密林的雄性树人渐行渐远，树人不再有新生幼苗，树须口中“我们把她们弄丢了”成为全书最哀伤的余韵之一。"
+      },
+      {
+        id: "gondor_stewards", cat: "纪元历史", unlock: 44, title: "刚铎摄政王制度与白树",
+        sub: "胡林家族的千年坚守",
+        content: "末代国王埃阿努尔孤身赴米那斯魔古尔应巫王之约后失踪，刚铎由宰相兼摄政王代为执政，宣誓“执掌权杖与王国，直至国王归来”。米那斯提力斯顶层庭院中枯萎的白树，源自努门诺尔圣树宁罗斯，也是王权是否复兴的象征。"
+      }
+    ];
+
+    const ADAPTATION_DIFFS = [
+      {
+        id: "diff_17years", unlock: 2, chLabel: "第一卷 第2章", title: "夏尔的十七年空白",
+        book: "比尔博离去后，弗罗多在袋底洞平静生活了整整 17 年，直到 50 岁那年甘道夫才确认魔戒真相并催促启程。",
+        film: "电影压缩了时间线，甘道夫查完古籍后几乎立刻返回夏尔，弗罗多看起来仍是二十出头的青年。"
+      },
+      {
+        id: "diff_tom", unlock: 6, chLabel: "第一卷 第6至8章", title: "汤姆·邦巴迪尔与古墓岗",
+        book: "四名霍比特人穿越老林子遇险，被汤姆·邦巴迪尔搭救并获赠克制巫王的古墓短剑。",
+        film: "电影为保持节奏完全删去了老林子、汤姆与古墓岗段落，霍比特人的短剑改为由阿拉贡在风云顶赠予。"
+      },
+      {
+        id: "diff_ford", unlock: 12, chLabel: "第一卷 第12章", title: "布鲁南渡口救场者",
+        book: "前来接应的是瑞文戴尔强大的精灵领主格洛芬德尔，弗罗多独自骑白马阿斯法洛斯冲过渡口，河水由埃尔隆德与甘道夫合力唤起。",
+        film: "电影将这段高光戏份移给了阿尔温，由她亲自策马带弗罗多甩开九戒灵并吟唱唤起河水。"
+      },
+      {
+        id: "diff_anduril", unlock: 14, chLabel: "第二卷 第2至3章", title: "安都瑞尔何时重铸",
+        book: "阿拉贡一直坦然接受王储身份，早在护戒同盟离开瑞文戴尔前，纳西尔圣剑就已重铸为安都瑞尔并随他南下。",
+        film: "电影为增强角色成长弧光，让阿拉贡前期回避王位，直到《王者无敌》中才由埃尔隆德亲手送剑至登哈罗。"
+      },
+      {
+        id: "diff_helmsdeep", unlock: 29, chLabel: "第三卷 第7章", title: "圣盔谷有无精灵援军",
+        book: "圣盔谷之战由洛汗人与三猎手并肩死守，没有精灵军队参战；黎明时分赶来的是甘道夫找回的厄肯布兰德与移动的胡奥恩森林。",
+        film: "电影安排哈尔迪尔率领罗斯洛立安精灵弓箭手前来支援，并改由伊欧墨随甘道夫在拂晓冲锋解围。"
+      },
+      {
+        id: "diff_faramir", unlock: 38, chLabel: "第四卷 第5章", title: "法拉米尔面对魔戒的态度",
+        book: "法拉米尔展现极高品格，明确表示“哪怕在路边捡到这东西也不会拾起”，审慎查明后便补给放行。",
+        film: "电影为了制造《双塔奇兵》高潮，让法拉米尔一度动摇并将弗罗多强行押往奥斯吉力亚斯，最后才放手。"
+      },
+      {
+        id: "diff_pelennor", unlock: 49, chLabel: "第五卷 第6章", title: "亡灵大军的参战范围",
+        book: "亡灵大军仅在佩拉基尔港口吓退昂巴海盗便完成誓言获释；随阿拉贡乘船北上帕兰诺平原的是南方各省的刚铎活人守军。",
+        film: "电影让绿色亡灵大军直接冲上帕兰诺平原横扫魔多军队，视觉震撼但弱化了南方人类援军的戏份。"
+      },
+      {
+        id: "diff_scouring", unlock: 61, chLabel: "第六卷 第8章", title: "扫荡夏尔的终章战役",
+        book: "四名霍比特人归乡后发现萨鲁曼化名“沙基”统治夏尔，他们依靠旅途所学组织乡亲起义，亲手解放家乡。",
+        film: "电影让萨鲁曼提前死于艾辛格塔顶，霍比特人回到完好无损的夏尔，未拍摄“扫荡夏尔”。"
+      }
+    ];
+
+    // =========================================================================
+    // 6. PROGRESSIVE RELATIONSHIPS & MAP PARTIES
+    // =========================================================================
     const RELATIONSHIPS = [
       { id: "r1", source: "bilbo", target: "frodo", unlock: 1, type: "kin", label: "叔侄 · 托付魔戒" },
       { id: "r2", source: "bilbo", target: "gandalf", unlock: 1, type: "ally", label: "多年挚友" },
@@ -1043,9 +1304,6 @@
       { id: "r52", source: "faramir", target: "eowyn", unlock: 58, type: "kin", label: "治疗之屋相恋成婚" }
     ];
 
-    // =========================================================================
-    // 5. MAP PARTIES & PROGRESSIVE ROUTE DEFINITION
-    // =========================================================================
     const PARTIES = [
       {
         id: "ring", name: "持戒组", color: "#B47B1B",
@@ -1071,7 +1329,6 @@
           if (ch < 62) return "归乡四霍比特人";
           return "灰港西渡";
         },
-        // [chapter, locationId]
         waypoints: [
           [1, "shire"], [6, "old_forest"], [9, "bree"], [11, "weathertop"], [12, "rivendell"],
           [15, "caradhras"], [16, "moria"], [18, "lothlorien"], [21, "amon_hen"],
@@ -1081,9 +1338,8 @@
         ]
       },
       {
-        id: "hunters", name: "三猎手", color: "#2E5A88",
-        unlock: 23,
-        membersAt: (ch) => ["aragorn", "legolas", "gimli"],
+        id: "hunters", name: "三猎手", color: "#2E5A88", unlock: 23,
+        membersAt: () => ["aragorn", "legolas", "gimli"],
         labelAt: (ch) => ch >= 58 ? "国王与战友" : "三猎手 (阿拉贡等)",
         waypoints: [
           [22, "amon_hen"], [24, "edoras"], [27, "fangorn"], [28, "edoras"],
@@ -1092,17 +1348,13 @@
         ]
       },
       {
-        id: "hobbits", name: "梅里与皮平", color: "#2C6B46",
-        unlock: 23,
+        id: "hobbits", name: "梅里与皮平", color: "#2C6B46", unlock: 23,
         membersAt: (ch) => ch >= 44 && ch < 48 ? ["merry"] : ["merry", "pippin"],
         labelAt: (ch) => ch >= 44 && ch < 48 ? "梅里 (随洛汗军)" : "梅里与皮平",
-        waypoints: [
-          [22, "amon_hen"], [25, "fangorn"], [30, "isengard"], [46, "edoras"], [48, "minas_tirith"], [58, "minas_tirith"]
-        ]
+        waypoints: [[22, "amon_hen"], [25, "fangorn"], [30, "isengard"], [46, "edoras"], [48, "minas_tirith"], [58, "minas_tirith"]]
       },
       {
-        id: "gandalf", name: "白袍甘道夫", color: "#8B4C70",
-        unlock: 27,
+        id: "gandalf", name: "白袍甘道夫", color: "#8B4C70", unlock: 27,
         membersAt: (ch) => ch >= 33 && ch < 53 ? ["gandalf", "pippin"] : ["gandalf"],
         labelAt: (ch) => ch >= 33 && ch < 53 ? "甘道夫与皮平" : "白袍甘道夫",
         waypoints: [
@@ -1113,7 +1365,7 @@
     ];
 
     // =========================================================================
-    // 6. APPLICATION STATE & STORAGE
+    // 7. STATE & STORAGE
     // =========================================================================
     const STORAGE_KEY_CH = "lotr_companion_chapter_v1";
     const STORAGE_KEY_NOTES = "lotr_companion_notes_v1";
@@ -1121,6 +1373,7 @@
     const state = {
       chapter: 14,
       activeTab: "map",
+      mobileProgressOpen: false,
       partyFilter: "all",
       selectedMapTarget: { type: "location", id: "rivendell" },
       mapTransform: { scale: 1, x: 0, y: 0 },
@@ -1130,6 +1383,9 @@
       selectedCharId: "frodo",
       codexTab: "characters",
       codexSearch: "",
+      loreTab: "weapons",
+      loreCategory: "all",
+      loreSearch: "",
       bookFilter: "all",
       isPlaying: false,
       playTimer: null,
@@ -1139,17 +1395,13 @@
     function loadStorage() {
       try {
         const savedCh = parseInt(localStorage.getItem(STORAGE_KEY_CH), 10);
-        if (!isNaN(savedCh) && savedCh >= 1 && savedCh <= CHAPTERS.length) {
-          state.chapter = savedCh;
-        }
+        if (!isNaN(savedCh) && savedCh >= 1 && savedCh <= CHAPTERS.length) state.chapter = savedCh;
         const savedNotes = localStorage.getItem(STORAGE_KEY_NOTES);
         if (savedNotes) {
           const parsed = JSON.parse(savedNotes);
           if (parsed && typeof parsed === "object") state.notes = parsed;
         }
-      } catch (e) {
-        // Storage unavailable in restricted context
-      }
+      } catch (e) {}
     }
 
     function saveChapterToStorage() {
@@ -1161,7 +1413,7 @@
     }
 
     // =========================================================================
-    // 7. HELPER SELECTORS (Strictly Spoiler-Safe <= state.chapter)
+    // 8. SELECTORS & HELPERS
     // =========================================================================
     function getChapterObj(id) {
       return CHAPTERS.find(c => c.id === id) || CHAPTERS[0];
@@ -1169,16 +1421,29 @@
 
     function getCharStage(char, ch) {
       let current = char.stages[0];
+      let portrait = char.portrait;
       for (const st of char.stages) {
-        if (st.ch <= ch) current = st;
+        if (st.ch <= ch) {
+          current = st;
+          if (st.portrait) portrait = st.portrait;
+        }
       }
       return {
         displayName: current.displayName || char.name,
         short: current.displayName ? current.displayName.split(" ")[0] : char.short,
         title: current.title,
         status: current.status,
-        desc: current.desc
+        desc: current.desc,
+        portrait
       };
+    }
+
+    function getWeaponStage(weapon, ch) {
+      let cur = weapon.stages[0];
+      for (const st of weapon.stages) {
+        if (st.ch <= ch) cur = st;
+      }
+      return cur;
     }
 
     function getCharLocation(char, ch) {
@@ -1189,9 +1454,11 @@
       return LOCATIONS[locId];
     }
 
-    function getUnlockedCharacters(ch) {
-      return CHARACTERS.filter(c => c.firstAppear <= ch);
-    }
+    function getUnlockedCharacters(ch) { return CHARACTERS.filter(c => c.firstAppear <= ch); }
+    function getUnlockedLocations(ch) { return Object.values(LOCATIONS).filter(l => l.unlock <= ch); }
+    function getUnlockedWeapons(ch) { return WEAPONS.filter(w => w.unlock <= ch); }
+    function getUnlockedLore(ch) { return LORE_ENTRIES.filter(l => l.unlock <= ch); }
+    function getUnlockedDiffs(ch) { return ADAPTATION_DIFFS.filter(d => d.unlock <= ch); }
 
     function getUnlockedRelationships(ch) {
       const unlockedIds = new Set(getUnlockedCharacters(ch).map(c => c.id));
@@ -1212,13 +1479,13 @@
         });
     }
 
-    function getUnlockedLocations(ch) {
-      return Object.values(LOCATIONS).filter(l => l.unlock <= ch);
-    }
-
     function getPartyWaypointsUpTo(party, ch) {
       if (party.unlock && ch < party.unlock) return [];
       return party.waypoints.filter(([wCh]) => wCh <= ch).map(([, locId]) => LOCATIONS[locId]);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
     function showToast(msg) {
@@ -1234,8 +1501,21 @@
       }, 2200);
     }
 
+    function openImageModal(src, title, sub) {
+      if (!src) return;
+      document.getElementById("modalImg").src = src;
+      document.getElementById("modalImg").alt = title;
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalSub").textContent = sub || "";
+      document.getElementById("imageModal").classList.remove("hidden");
+    }
+
+    function closeImageModal() {
+      document.getElementById("imageModal").classList.add("hidden");
+    }
+
     // =========================================================================
-    // 8. UI RENDERING: HEADER & CHAPTER STRIP
+    // 9. HEADER & CHAPTER STRIP
     // =========================================================================
     const VOL_NAMES = { 1: "护戒同盟", 2: "双塔奇兵", 3: "王者无敌" };
     const BOOK_ROMAN = { 1: "第一卷", 2: "第二卷", 3: "第三卷", 4: "第四卷", 5: "第五卷", 6: "第六卷" };
@@ -1259,32 +1539,34 @@
     function renderHeaderAndStrip() {
       const chObj = getChapterObj(state.chapter);
       const chars = getUnlockedCharacters(state.chapter);
-      const rels = getUnlockedRelationships(state.chapter);
+      const weapons = getUnlockedWeapons(state.chapter);
       const locs = getUnlockedLocations(state.chapter);
 
       document.getElementById("headerSubStats").textContent =
-        `已解锁 ${chars.length}/${CHARACTERS.length} 位角色 · ${rels.length} 条关系 · ${locs.length}/${Object.keys(LOCATIONS).length} 处地点`;
+        `已解锁 ${chars.length}/${CHARACTERS.length} 位角色 · ${weapons.length}/${WEAPONS.length} 件武器 · ${locs.length}/${Object.keys(LOCATIONS).length} 处地点`;
 
       document.getElementById("chapterSelect").value = String(state.chapter);
       document.getElementById("chapterSlider").value = String(state.chapter);
       document.getElementById("progressCountText").textContent = `${state.chapter} / ${CHAPTERS.length}`;
+      document.getElementById("mobileChBadge").textContent = `${state.chapter}/${CHAPTERS.length}`;
       const pct = Math.round((state.chapter / CHAPTERS.length) * 100);
       document.getElementById("progressPercentText").textContent = `${pct}%`;
       document.getElementById("chapterDateBadge").textContent = chObj.date;
 
-      document.getElementById("prevChapterBtn").disabled = state.chapter <= 1;
-      document.getElementById("nextChapterBtn").disabled = state.chapter >= CHAPTERS.length;
+      const atStart = state.chapter <= 1;
+      const atEnd = state.chapter >= CHAPTERS.length;
+      document.getElementById("prevChapterBtn").disabled = atStart;
+      document.getElementById("nextChapterBtn").disabled = atEnd;
+      document.getElementById("mobilePrevBtn").disabled = atStart;
+      document.getElementById("mobileNextBtn").disabled = atEnd;
 
       document.querySelectorAll(".vol-pill").forEach(btn => {
         const v = Number(btn.dataset.vol);
-        if (v === chObj.vol) {
-          btn.className = "vol-pill px-2 py-1 rounded-md font-medium bg-[#9A6E28] text-[#FCF9F2] transition-colors";
-        } else {
-          btn.className = "vol-pill px-2 py-1 rounded-md font-medium text-[#6C5D4D] hover:text-[#241C15] transition-colors";
-        }
+        btn.className = v === chObj.vol
+          ? "vol-pill px-2 py-1 rounded-md font-medium bg-[#9A6E28] text-[#FCF9F2] transition-colors"
+          : "vol-pill px-2 py-1 rounded-md font-medium text-[#6C5D4D] hover:text-[#241C15] transition-colors";
       });
 
-      // Chapter Strip
       document.getElementById("stripBookLabel").textContent = `${VOL_NAMES[chObj.vol]} · ${BOOK_ROMAN[chObj.book]} 第${chObj.num}章`;
       document.getElementById("stripChapterTitle").textContent = chObj.title;
       document.getElementById("stripChapterEn").textContent = chObj.en;
@@ -1301,11 +1583,11 @@
       }
 
       const hasNote = Boolean(state.notes[state.chapter] && state.notes[state.chapter].trim());
-      document.getElementById("quickNoteBtnText").textContent = hasNote ? "查看本章笔记" : "写本章笔记";
+      document.getElementById("quickNoteBtnText").textContent = hasNote ? "查看笔记" : "本章笔记";
     }
 
     // =========================================================================
-    // 9. VIEW 1: INTERACTIVE LIVE MAP
+    // 10. VIEW 1: INTERACTIVE LIVE MAP (WITH TOUCH PINCH-ZOOM)
     // =========================================================================
     function applyMapTransform() {
       const stage = document.getElementById("mapStage");
@@ -1332,7 +1614,7 @@
       const py = cy !== undefined ? cy - rect.top : rect.height / 2;
 
       const oldScale = state.mapTransform.scale;
-      const newScale = Math.min(2.8, Math.max(1, +(oldScale + delta).toFixed(2)));
+      const newScale = Math.min(3.0, Math.max(1, +(oldScale + delta).toFixed(2)));
       if (newScale === oldScale) return;
 
       const ratio = newScale / oldScale;
@@ -1345,43 +1627,64 @@
 
     function initMapPanZoom() {
       const vp = document.getElementById("mapViewport");
-      let dragging = false;
+      const activePointers = new Map();
       let startX = 0, startY = 0, origX = 0, origY = 0;
+      let pinchStartDist = 0, pinchStartScale = 1;
 
       vp.addEventListener("pointerdown", (e) => {
         if (e.target.closest("[data-map-interactive='true']")) return;
-        dragging = true;
-        vp.classList.add("is-dragging");
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         vp.setPointerCapture(e.pointerId);
-        startX = e.clientX;
-        startY = e.clientY;
-        origX = state.mapTransform.x;
-        origY = state.mapTransform.y;
+        if (activePointers.size === 1) {
+          vp.classList.add("is-dragging");
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = state.mapTransform.x;
+          origY = state.mapTransform.y;
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pinchStartScale = state.mapTransform.scale;
+        }
       });
 
       vp.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        state.mapTransform.x = origX + (e.clientX - startX);
-        state.mapTransform.y = origY + (e.clientY - startY);
-        clampMapTransform();
-        applyMapTransform();
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          state.mapTransform.x = origX + (e.clientX - startX);
+          state.mapTransform.y = origY + (e.clientY - startY);
+          clampMapTransform();
+          applyMapTransform();
+        } else if (activePointers.size === 2 && pinchStartDist > 0) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const targetScale = Math.min(3.0, Math.max(1, pinchStartScale * (dist / pinchStartDist)));
+          const delta = targetScale - state.mapTransform.scale;
+          if (Math.abs(delta) > 0.02) zoomMapBy(delta, midX, midY);
+        }
       });
 
-      const endDrag = () => {
-        dragging = false;
-        vp.classList.remove("is-dragging");
+      const endPointer = (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          vp.classList.remove("is-dragging");
+          pinchStartDist = 0;
+        }
       };
-      vp.addEventListener("pointerup", endDrag);
-      vp.addEventListener("pointercancel", endDrag);
+      vp.addEventListener("pointerup", endPointer);
+      vp.addEventListener("pointercancel", endPointer);
 
       vp.addEventListener("wheel", (e) => {
         e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.25 : -0.25;
-        zoomMapBy(delta, e.clientX, e.clientY);
+        zoomMapBy(e.deltaY < 0 ? 0.25 : -0.25, e.clientX, e.clientY);
       }, { passive: false });
 
-      document.getElementById("mapZoomIn").addEventListener("click", () => zoomMapBy(0.35));
-      document.getElementById("mapZoomOut").addEventListener("click", () => zoomMapBy(-0.35));
+      document.getElementById("mapZoomIn").addEventListener("click", () => zoomMapBy(0.4));
+      document.getElementById("mapZoomOut").addEventListener("click", () => zoomMapBy(-0.4));
       document.getElementById("mapReset").addEventListener("click", () => {
         state.mapTransform = { scale: 1, x: 0, y: 0 };
         applyMapTransform();
@@ -1399,25 +1702,21 @@
       landmarksLayer.innerHTML = "";
       partiesLayer.innerHTML = "";
 
-      // Style party filter pills
       document.querySelectorAll(".party-filter-btn").forEach(btn => {
-        const pId = btn.dataset.party;
-        const isActive = state.partyFilter === pId;
+        const isActive = state.partyFilter === btn.dataset.party;
         btn.className = isActive
-          ? "party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border border-[#9A6E28] bg-[#F3E7CC] text-[#241C15] flex items-center gap-1.5 transition-colors"
-          : "party-filter-btn px-2.5 py-1 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] text-[#6C5D4D] hover:text-[#241C15] flex items-center gap-1.5 transition-colors";
+          ? "party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border border-[#9A6E28] bg-[#F3E7CC] text-[#241C15] flex items-center gap-1.5 transition-colors"
+          : "party-filter-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] text-[#6C5D4D] hover:text-[#241C15] flex items-center gap-1.5 transition-colors";
       });
 
       const svgNS = "http://www.w3.org/2000/svg";
 
-      // 1. Draw progressive party trails
       PARTIES.forEach(party => {
         if (state.partyFilter !== "all" && state.partyFilter !== party.id) return;
         const pts = getPartyWaypointsUpTo(party, ch);
         if (pts.length < 2) return;
 
         const dStr = pts.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
-        // Soft halo under trail
         const halo = document.createElementNS(svgNS, "path");
         halo.setAttribute("d", dStr);
         halo.setAttribute("fill", "none");
@@ -1425,7 +1724,7 @@
         halo.setAttribute("stroke-width", "5");
         halo.setAttribute("stroke-linecap", "round");
         halo.setAttribute("stroke-linejoin", "round");
-        halo.setAttribute("opacity", "0.7");
+        halo.setAttribute("opacity", "0.75");
         routesLayer.appendChild(halo);
 
         const path = document.createElementNS(svgNS, "path");
@@ -1439,14 +1738,19 @@
         routesLayer.appendChild(path);
       });
 
-      // 2. Draw unlocked landmarks
-      const unlockedLocs = getUnlockedLocations(ch);
-      unlockedLocs.forEach(loc => {
+      getUnlockedLocations(ch).forEach(loc => {
         const g = document.createElementNS(svgNS, "g");
         g.setAttribute("data-map-interactive", "true");
         g.setAttribute("style", "cursor:pointer");
         const isCurrent = chObj.loc === loc.id;
         const isSelected = state.selectedMapTarget.type === "location" && state.selectedMapTarget.id === loc.id;
+
+        const hit = document.createElementNS(svgNS, "circle");
+        hit.setAttribute("cx", loc.x);
+        hit.setAttribute("cy", loc.y);
+        hit.setAttribute("r", "12");
+        hit.setAttribute("fill", "transparent");
+        g.appendChild(hit);
 
         const dot = document.createElementNS(svgNS, "circle");
         dot.setAttribute("cx", loc.x);
@@ -1479,7 +1783,6 @@
         landmarksLayer.appendChild(g);
       });
 
-      // 3. Draw active party position markers (with slight offset when sharing a location)
       const locCounts = {};
       const activeParties = [];
 
@@ -1514,7 +1817,7 @@
         const pin = document.createElementNS(svgNS, "circle");
         pin.setAttribute("cx", px);
         pin.setAttribute("cy", py);
-        pin.setAttribute("r", "8.5");
+        pin.setAttribute("r", "9");
         pin.setAttribute("fill", party.color);
         pin.setAttribute("stroke", "#FCF9F2");
         pin.setAttribute("stroke-width", "2.2");
@@ -1531,10 +1834,9 @@
         badgeText.textContent = party.membersAt(ch).length;
         g.appendChild(badgeText);
 
-        // Party floating tag below pin
         const tag = document.createElementNS(svgNS, "text");
         tag.setAttribute("x", px);
-        tag.setAttribute("y", py + 19);
+        tag.setAttribute("y", py + 20);
         tag.setAttribute("text-anchor", "middle");
         tag.setAttribute("font-size", "9.5");
         tag.setAttribute("font-weight", "700");
@@ -1551,18 +1853,27 @@
           state.selectedMapTarget = { type: "party", id: party.id };
           renderMap();
         });
-
         partiesLayer.appendChild(g);
       });
 
       renderMapSidebar(activeParties);
     }
 
+    function renderMiniCharChip(c, ch) {
+      const st = getCharStage(c, ch);
+      const fc = FACTION_META[c.faction]?.color || "#6B5E52";
+      return `<button type="button" data-jump-char="${c.id}" class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-medium bg-[#F4EEE1] hover:bg-[#ECE3CF] border border-[#D8CBB0] text-[#241C15] transition-colors">
+        <span class="w-5 h-5 rounded-full overflow-hidden shrink-0 flex items-center justify-center text-[9px] font-bold text-[#FCF9F2]" style="background:${fc}">
+          <img src="${st.portrait}" alt="${escapeHtml(st.displayName)}" referrerpolicy="no-referrer" loading="lazy" class="w-full h-full object-cover object-top" onerror="this.remove()" />
+        </span>
+        <span>${escapeHtml(st.displayName)}</span>
+      </button>`;
+    }
+
     function renderMapSidebar(activeParties) {
       const ch = state.chapter;
       const unlockedChars = getUnlockedCharacters(ch);
 
-      // Update detail card
       const tagEl = document.getElementById("mapDetailTag");
       const titleEl = document.getElementById("mapDetailTitle");
       const subEl = document.getElementById("mapDetailSub");
@@ -1571,7 +1882,6 @@
       const actionBtn = document.getElementById("mapDetailActionBtn");
 
       let target = state.selectedMapTarget;
-      // If selected location isn't unlocked yet (user scrubbed backwards), fall back to current chapter loc
       if (target.type === "location" && (!LOCATIONS[target.id] || LOCATIONS[target.id].unlock > ch)) {
         target = { type: "location", id: getChapterObj(ch).loc };
         state.selectedMapTarget = target;
@@ -1595,16 +1905,7 @@
         const charsHere = unlockedChars.filter(c => getCharLocation(c, ch).id === loc.id);
         if (charsHere.length > 0) {
           peopleEl.innerHTML = `<div class="text-xs font-semibold text-[#6C5D4D] mb-2">当前位于此处的角色 (${charsHere.length})</div>
-            <div class="flex flex-wrap gap-1.5">
-              ${charsHere.map(c => {
-                const st = getCharStage(c, ch);
-                const fc = FACTION_META[c.faction]?.color || "#6B5E52";
-                return `<button type="button" data-jump-char="${c.id}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F4EEE1] hover:bg-[#ECE3CF] border border-[#D8CBB0] text-[#241C15] transition-colors">
-                  <span class="w-2 h-2 rounded-full" style="background:${fc}"></span>
-                  <span>${st.displayName}</span>
-                </button>`;
-              }).join("")}
-            </div>`;
+            <div class="flex flex-wrap gap-1.5">${charsHere.map(c => renderMiniCharChip(c, ch)).join("")}</div>`;
         } else {
           peopleEl.innerHTML = `<div class="text-xs text-[#6C5D4D]">在当前章节进度下，暂无主要角色停留于此。</div>`;
         }
@@ -1624,21 +1925,11 @@
           switchTab("graph");
         };
 
-        peopleEl.innerHTML = `<div class="text-xs font-semibold text-[#6C5D4D] mb-2">小队成员 (${memberIds.length})</div>
-          <div class="flex flex-wrap gap-1.5">
-            ${memberIds.map(id => {
-              const c = CHARACTERS.find(x => x.id === id);
-              if (!c) return "";
-              const st = getCharStage(c, ch);
-              return `<button type="button" data-jump-char="${c.id}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F4EEE1] hover:bg-[#ECE3CF] border border-[#D8CBB0] text-[#241C15] transition-colors">
-                <span class="w-2 h-2 rounded-full" style="background:${party.color}"></span>
-                <span>${st.displayName}</span>
-              </button>`;
-            }).join("")}
-          </div>`;
+        const members = memberIds.map(id => CHARACTERS.find(x => x.id === id)).filter(Boolean);
+        peopleEl.innerHTML = `<div class="text-xs font-semibold text-[#6C5D4D] mb-2">小队成员 (${members.length})</div>
+          <div class="flex flex-wrap gap-1.5">${members.map(c => renderMiniCharChip(c, ch)).join("")}</div>`;
       }
 
-      // Bind jump-to-character buttons
       peopleEl.querySelectorAll("[data-jump-char]").forEach(btn => {
         btn.addEventListener("click", () => {
           state.selectedCharId = btn.dataset.jumpChar;
@@ -1646,7 +1937,6 @@
         });
       });
 
-      // Active Parties List
       const listEl = document.getElementById("activePartiesList");
       listEl.innerHTML = activeParties.map(({ party, loc }) => {
         const isSel = state.selectedMapTarget.type === "party" && state.selectedMapTarget.id === party.id;
@@ -1670,33 +1960,24 @@
     }
 
     // =========================================================================
-    // 10. VIEW 2: PROGRESSIVE D3 CHARACTER RELATIONSHIP GRAPH
+    // 11. VIEW 2: PROGRESSIVE D3 RELATIONSHIP GRAPH (WITH PORTRAIT AVATARS)
     // =========================================================================
     let graphSimulation = null;
-    let graphZoomBehavior = null;
     const savedNodePos = {};
-
-    const REL_COLORS = {
-      ally: "#2C5E43",
-      kin: "#9A6E28",
-      conflict: "#8E2D26",
-      complex: "#6C5D4D"
-    };
+    const REL_COLORS = { ally: "#2C5E43", kin: "#9A6E28", conflict: "#8E2D26", complex: "#6C5D4D" };
 
     function renderGraph() {
       const ch = state.chapter;
       const container = document.getElementById("graphContainer");
       const svgEl = document.getElementById("graphSvg");
       const width = container.clientWidth || 720;
-      const height = container.clientHeight || 500;
+      const height = container.clientHeight || 480;
 
-      // Update faction pills style
       document.querySelectorAll(".faction-btn").forEach(btn => {
-        const f = btn.dataset.faction;
-        const active = state.graphFaction === f;
+        const active = state.graphFaction === btn.dataset.faction;
         btn.className = active
-          ? "faction-btn px-2.5 py-1 rounded-md text-xs font-medium border border-[#9A6E28] bg-[#F3E7CC] text-[#241C15] transition-colors"
-          : "faction-btn px-2.5 py-1 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] text-[#6C5D4D] hover:text-[#241C15] transition-colors";
+          ? "faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border border-[#9A6E28] bg-[#F3E7CC] text-[#241C15] transition-colors"
+          : "faction-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border border-[#D8CBB0] bg-[#FCF9F2] text-[#6C5D4D] hover:text-[#241C15] transition-colors";
       });
 
       const unlockedChars = getUnlockedCharacters(ch);
@@ -1708,17 +1989,16 @@
         const matchSearch = !searchQ ||
           st.displayName.toLowerCase().includes(searchQ) ||
           c.en.toLowerCase().includes(searchQ) ||
+          c.actor.toLowerCase().includes(searchQ) ||
           st.title.toLowerCase().includes(searchQ);
         return matchFaction && matchSearch;
       });
 
       const visibleIds = new Set(filteredChars.map(c => c.id));
-      const allUnlockedRels = getUnlockedRelationships(ch);
-      const filteredLinks = allUnlockedRels
+      const filteredLinks = getUnlockedRelationships(ch)
         .filter(r => visibleIds.has(r.source) && visibleIds.has(r.target))
         .map(r => ({ ...r }));
 
-      // Ensure selectedCharId is unlocked
       if (!unlockedChars.some(c => c.id === state.selectedCharId)) {
         state.selectedCharId = unlockedChars[0]?.id || "frodo";
       }
@@ -1732,40 +2012,38 @@
           displayName: st.displayName,
           short: st.short,
           title: st.title,
+          portrait: st.portrait,
           factionColor: FACTION_META[c.faction]?.color || "#6B5E52",
           isNew: c.firstAppear === ch,
-          x: prev ? prev.x : width / 2 + (Math.random() - 0.5) * 180,
-          y: prev ? prev.y : height / 2 + (Math.random() - 0.5) * 180
+          x: prev ? prev.x : width / 2 + (Math.random() - 0.5) * 160,
+          y: prev ? prev.y : height / 2 + (Math.random() - 0.5) * 160
         };
       });
 
-      if (graphSimulation) {
-        graphSimulation.stop();
-      }
+      if (graphSimulation) graphSimulation.stop();
 
       const svg = d3.select(svgEl);
       svg.selectAll("*").remove();
 
       if (nodes.length === 0) {
         svg.append("text")
-          .attr("x", width / 2)
-          .attr("y", height / 2)
-          .attr("text-anchor", "middle")
-          .attr("fill", "#6C5D4D")
-          .attr("font-size", "14")
+          .attr("x", width / 2).attr("y", height / 2)
+          .attr("text-anchor", "middle").attr("fill", "#6C5D4D").attr("font-size", "14")
           .text("当前筛选条件下暂无已登场角色");
         renderCharInspector();
         return;
       }
 
-      const rootG = svg.append("g");
+      const defs = svg.append("defs");
+      defs.append("clipPath")
+        .attr("id", "nodeAvatarClip")
+        .append("circle")
+        .attr("r", 17.5);
 
-      graphZoomBehavior = d3.zoom()
-        .scaleExtent([0.45, 2.4])
-        .on("zoom", (event) => {
-          rootG.attr("transform", event.transform);
-        });
-      svg.call(graphZoomBehavior);
+      const rootG = svg.append("g");
+      svg.call(d3.zoom().scaleExtent([0.45, 2.5]).on("zoom", (event) => {
+        rootG.attr("transform", event.transform);
+      }));
 
       const linkG = rootG.append("g").attr("class", "links");
       const linkLabelG = rootG.append("g").attr("class", "link-labels");
@@ -1796,50 +2074,60 @@
         .call(d3.drag()
           .on("start", (event, d) => {
             if (!event.active) graphSimulation.alphaTarget(0.25).restart();
-            d.fx = d.x;
-            d.fy = d.y;
+            d.fx = d.x; d.fy = d.y;
           })
-          .on("drag", (event, d) => {
-            d.fx = event.x;
-            d.fy = event.y;
-          })
+          .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
           .on("end", (event, d) => {
             if (!event.active) graphSimulation.alphaTarget(0);
-            d.fx = null;
-            d.fy = null;
+            d.fx = null; d.fy = null;
           })
         );
 
-      // Highlight ring for newly unlocked or selected
       nodeEls.append("circle")
         .attr("class", "node-ring")
-        .attr("r", 23)
+        .attr("r", 23.5)
         .attr("fill", "none")
         .attr("stroke", d => d.id === state.selectedCharId ? "#9A6E28" : d.isNew ? "#2C5E43" : "transparent")
-        .attr("stroke-width", d => d.id === state.selectedCharId ? 2.5 : 2)
+        .attr("stroke-width", d => d.id === state.selectedCharId ? 2.8 : 2)
         .attr("stroke-dasharray", d => d.isNew && d.id !== state.selectedCharId ? "3 2" : null);
 
       nodeEls.append("circle")
-        .attr("r", 18)
+        .attr("r", 19.5)
         .attr("fill", "#FCF9F2")
         .attr("stroke", d => d.factionColor)
-        .attr("stroke-width", 2.8);
+        .attr("stroke-width", 2.5);
 
+      // Fallback monogram under portrait image
       nodeEls.append("text")
         .attr("text-anchor", "middle")
         .attr("dy", "0.35em")
-        .attr("font-size", "11")
+        .attr("font-size", "10.5")
         .attr("font-weight", "700")
         .attr("fill", d => d.factionColor)
         .attr("pointer-events", "none")
         .text(d => d.short.slice(0, 2));
 
+      // Circular film portrait image
+      nodeEls.append("image")
+        .attr("href", d => d.portrait)
+        .attr("x", -18)
+        .attr("y", -18)
+        .attr("width", 36)
+        .attr("height", 36)
+        .attr("preserveAspectRatio", "xMidYMin slice")
+        .attr("clip-path", "url(#nodeAvatarClip)")
+        .attr("referrerpolicy", "no-referrer")
+        .attr("pointer-events", "none");
+
       nodeEls.append("text")
-        .attr("y", 31)
+        .attr("y", 33)
         .attr("text-anchor", "middle")
         .attr("font-size", "11")
         .attr("font-weight", "600")
         .attr("fill", "#241C15")
+        .attr("stroke", "#F7F0DF")
+        .attr("stroke-width", "2.6")
+        .attr("paint-order", "stroke")
         .attr("pointer-events", "none")
         .text(d => d.short);
 
@@ -1883,28 +2171,19 @@
       });
 
       svg.on("click", () => {
-        // Keep inspector showing last selected, reset dimming
         nodeEls.attr("opacity", 1);
         linkEls.attr("stroke-opacity", 0.72).attr("stroke-width", 1.8);
         linkLabelEls.attr("opacity", 1);
       });
 
       graphSimulation = d3.forceSimulation(nodes)
-        .force("link", d3.forceLink(filteredLinks).id(d => d.id).distance(115))
-        .force("charge", d3.forceManyBody().strength(-340))
+        .force("link", d3.forceLink(filteredLinks).id(d => d.id).distance(width < 500 ? 95 : 118))
+        .force("charge", d3.forceManyBody().strength(width < 500 ? -260 : -350))
         .force("center", d3.forceCenter(width / 2, height / 2))
-        .force("collide", d3.forceCollide().radius(42))
+        .force("collide", d3.forceCollide().radius(44))
         .on("tick", () => {
-          linkEls
-            .attr("x1", d => d.source.x)
-            .attr("y1", d => d.source.y)
-            .attr("x2", d => d.target.x)
-            .attr("y2", d => d.target.y);
-
-          linkLabelEls
-            .attr("x", d => (d.source.x + d.target.x) / 2)
-            .attr("y", d => (d.source.y + d.target.y) / 2 - 4);
-
+          linkEls.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+          linkLabelEls.attr("x", d => (d.source.x + d.target.x) / 2).attr("y", d => (d.source.y + d.target.y) / 2 - 4);
           nodeEls.attr("transform", d => {
             savedNodePos[d.id] = { x: d.x, y: d.y };
             return `translate(${d.x},${d.y})`;
@@ -1931,26 +2210,28 @@
       const firstCh = getChapterObj(char.firstAppear);
       const unlockedStages = char.stages.filter(s => s.ch <= ch);
       const rels = getUnlockedRelationships(ch).filter(r => r.source === char.id || r.target === char.id);
+      const charWeapons = getUnlockedWeapons(ch).filter(w => w.wielder === char.id);
 
       box.innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-1.5">
+        <div class="flex items-start gap-3">
+          <button type="button" id="inspectPortraitBtn" class="portrait-trigger portrait-frame w-20 h-24 rounded-xl border border-[#D8CBB0] shrink-0 flex items-center justify-center" title="点击放大查看定妆照">
+            <img src="${stage.portrait}" alt="${escapeHtml(stage.displayName)}" referrerpolicy="no-referrer" class="portrait-img" onerror="this.style.display='none'" />
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1">
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded text-[#FCF9F2]" style="background:${faction.color}">${faction.label}</span>
               <span class="text-[11px] px-2 py-0.5 rounded bg-[#ECE3CF] text-[#6C5D4D]">${char.race}</span>
             </div>
-            <h3 class="font-serif-display text-xl font-bold text-[#241C15] mt-1.5">${stage.displayName}</h3>
-            <p class="text-xs text-[#6C5D4D]">${stage.title} · ${char.en}</p>
+            <h3 class="font-serif-display text-lg font-bold text-[#241C15] mt-1 leading-tight">${escapeHtml(stage.displayName)}</h3>
+            <p class="text-xs text-[#9A6E28] font-medium mt-0.5">${escapeHtml(stage.title)}</p>
+            <p class="text-[11px] text-[#6C5D4D] mt-0.5 truncate">影版：${escapeHtml(char.actor)}</p>
           </div>
-          <button type="button" id="inspectJumpMapBtn" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#D8CBB0] bg-[#F4EEE1] hover:bg-[#ECE3CF] text-[#241C15] font-medium shrink-0">
-            在地图定位
-          </button>
         </div>
 
         <div class="mt-3 p-3 rounded-lg bg-[#F4EEE1]/80 border border-[#D8CBB0] text-xs grid grid-cols-2 gap-2">
           <div>
             <span class="text-[#6C5D4D] block">当前位置</span>
-            <strong class="text-[#241C15]">${loc.name}</strong>
+            <button type="button" id="inspectJumpMapBtn" class="font-semibold text-[#7D571D] hover:underline text-left">${loc.name} →</button>
           </div>
           <div>
             <span class="text-[#6C5D4D] block">当前状态</span>
@@ -1964,9 +2245,18 @@
 
         <p class="text-xs sm:text-sm text-[#4A3F35] mt-3 leading-relaxed">${stage.desc}</p>
 
+        ${charWeapons.length ? `
+          <div class="mt-3 pt-2.5 border-t border-[#D8CBB0]">
+            <h4 class="text-xs font-semibold text-[#6C5D4D] mb-1.5">关联武器与圣物</h4>
+            <div class="flex flex-wrap gap-1.5">
+              ${charWeapons.map(w => `<button type="button" data-jump-weapon="${w.id}" class="text-xs px-2.5 py-1 rounded-md bg-[#F3E7CC] hover:bg-[#E7D5AE] text-[#7D571D] font-medium border border-[#D8CBB0]">${w.name}</button>`).join("")}
+            </div>
+          </div>
+        ` : ""}
+
         <div class="mt-3.5 pt-3 border-t border-[#D8CBB0]">
           <h4 class="text-xs font-semibold text-[#6C5D4D] mb-2">已解锁的人物关系 (${rels.length})</h4>
-          <div class="flex flex-col gap-1.5 max-h-[160px] overflow-y-auto pr-1">
+          <div class="flex flex-col gap-1.5 max-h-[150px] overflow-y-auto pr-1">
             ${rels.length ? rels.map(r => {
               const otherId = r.source === char.id ? r.target : r.source;
               const other = CHARACTERS.find(c => c.id === otherId);
@@ -1994,6 +2284,10 @@
         </div>
       `;
 
+      document.getElementById("inspectPortraitBtn").addEventListener("click", () => {
+        openImageModal(stage.portrait, `${stage.displayName} · ${stage.title}`, `影版演员：${char.actor}`);
+      });
+
       document.getElementById("inspectJumpMapBtn").addEventListener("click", () => {
         state.selectedMapTarget = { type: "location", id: loc.id };
         switchTab("map");
@@ -2005,10 +2299,19 @@
           renderGraph();
         });
       });
+
+      box.querySelectorAll("[data-jump-weapon]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.loreTab = "weapons";
+          state.loreSearch = WEAPONS.find(w => w.id === btn.dataset.jumpWeapon)?.name || "";
+          document.getElementById("loreSearchInput").value = state.loreSearch;
+          switchTab("lore");
+        });
+      });
     }
 
     // =========================================================================
-    // 11. VIEW 3: SPOILER-SAFE CODEX
+    // 12. VIEW 3: SPOILER-SAFE CODEX (CHARACTERS WITH FILM PORTRAITS & LOCATIONS)
     // =========================================================================
     function renderCodex() {
       const ch = state.chapter;
@@ -2029,26 +2332,30 @@
         const filtered = unlocked.filter(c => {
           const st = getCharStage(c, ch);
           const fLabel = FACTION_META[c.faction]?.label || "";
-          return !q || st.displayName.toLowerCase().includes(q) || c.en.toLowerCase().includes(q) || st.title.toLowerCase().includes(q) || fLabel.includes(q);
+          return !q || st.displayName.toLowerCase().includes(q) || c.en.toLowerCase().includes(q) || c.actor.toLowerCase().includes(q) || st.title.toLowerCase().includes(q) || fLabel.includes(q);
         });
 
         grid.innerHTML = filtered.map(c => {
           const st = getCharStage(c, ch);
           const loc = getCharLocation(c, ch);
           const fc = FACTION_META[c.faction] || FACTION_META.other;
-          return `<article class="parchment-card rounded-xl p-4 flex flex-col justify-between gap-3">
+          return `<article class="parchment-card rounded-xl overflow-hidden flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded text-[#FCF9F2]" style="background:${fc.color}">${fc.label}</span>
-                <span class="text-[11px] text-[#6C5D4D]">${loc.name}</span>
+              <button type="button" data-preview-img="${escapeHtml(st.portrait)}" data-preview-title="${escapeHtml(st.displayName)} · ${escapeHtml(st.title)}" data-preview-sub="影版：${escapeHtml(c.actor)}" class="portrait-trigger portrait-frame w-full h-48 block text-left">
+                <img src="${st.portrait}" alt="${escapeHtml(st.displayName)}" referrerpolicy="no-referrer" loading="lazy" class="portrait-img" onerror="this.style.display='none'" />
+                <span class="absolute top-2.5 left-2.5 text-[11px] font-semibold px-2 py-0.5 rounded text-[#FCF9F2] shadow-sm" style="background:${fc.color}">${fc.label}</span>
+                <span class="absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded bg-[#241C15]/75 text-[#FCF9F2]">${loc.name}</span>
+              </button>
+              <div class="p-4 pb-3">
+                <h3 class="font-serif-display text-base font-bold text-[#241C15]">${escapeHtml(st.displayName)}</h3>
+                <p class="text-xs text-[#9A6E28] font-medium mt-0.5">${escapeHtml(st.title)}</p>
+                <p class="text-[11px] text-[#6C5D4D] mt-0.5">影版：${escapeHtml(c.actor)}</p>
+                <p class="text-xs text-[#4A3F35] mt-2 leading-relaxed">${st.desc}</p>
               </div>
-              <h3 class="font-serif-display text-base font-bold text-[#241C15] mt-2">${st.displayName}</h3>
-              <p class="text-xs text-[#9A6E28] font-medium">${st.title}</p>
-              <p class="text-xs text-[#4A3F35] mt-2 leading-relaxed">${st.desc}</p>
             </div>
-            <div class="pt-2.5 border-t border-[#D8CBB0]/70 flex items-center justify-between text-xs">
-              <span class="text-[#6C5D4D]">状态：${st.status}</span>
-              <button type="button" data-codex-char="${c.id}" class="text-[#9A6E28] hover:text-[#7D571D] font-semibold">查看关系 →</button>
+            <div class="px-4 py-2.5 border-t border-[#D8CBB0]/70 bg-[#F4EEE1]/40 flex items-center justify-between text-xs">
+              <span class="text-[#6C5D4D] truncate">状态：${st.status}</span>
+              <button type="button" data-codex-char="${c.id}" class="text-[#9A6E28] hover:text-[#7D571D] font-semibold shrink-0 ml-2">查看关系 →</button>
             </div>
           </article>`;
         }).join("") || `<div class="col-span-full text-center py-10 text-sm text-[#6C5D4D]">没有找到匹配的已登场角色。</div>`;
@@ -2060,14 +2367,20 @@
           });
         });
 
+        grid.querySelectorAll("[data-preview-img]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            openImageModal(btn.dataset.previewImg, btn.dataset.previewTitle, btn.dataset.previewSub);
+          });
+        });
+
         footer.innerHTML = `<span>已隐藏 <strong>${lockedCount}</strong> 位尚未登场的角色，防止后续剧情剧透。</span><span>当前进度：第 ${ch} 章</span>`;
       } else {
         const unlocked = getUnlockedLocations(ch);
         const lockedCount = Object.keys(LOCATIONS).length - unlocked.length;
         const filtered = unlocked.filter(l => !q || l.name.toLowerCase().includes(q) || l.en.toLowerCase().includes(q) || l.region.toLowerCase().includes(q));
 
-        grid.innerHTML = filtered.map(l => {
-          return `<article class="parchment-card rounded-xl p-4 flex flex-col justify-between gap-3">
+        grid.innerHTML = filtered.map(l => `
+          <article class="parchment-card rounded-xl p-4 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#ECE3CF] text-[#6C5D4D]">${l.region}</span>
@@ -2080,8 +2393,8 @@
             <div class="pt-2.5 border-t border-[#D8CBB0]/70 flex justify-end">
               <button type="button" data-codex-loc="${l.id}" class="text-xs text-[#9A6E28] hover:text-[#7D571D] font-semibold">在地图上查看 →</button>
             </div>
-          </article>`;
-        }).join("") || `<div class="col-span-full text-center py-10 text-sm text-[#6C5D4D]">没有找到匹配的已探索地点。</div>`;
+          </article>
+        `).join("") || `<div class="col-span-full text-center py-10 text-sm text-[#6C5D4D]">没有找到匹配的已探索地点。</div>`;
 
         grid.querySelectorAll("[data-codex-loc]").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -2095,7 +2408,143 @@
     }
 
     // =========================================================================
-    // 12. VIEW 4: CHAPTER CHECKLIST & READING NOTES
+    // 13. VIEW 4: WEAPONS, ARTIFACTS & MIDDLE-EARTH LORE COMPENDIUM
+    // =========================================================================
+    function renderLore() {
+      const ch = state.chapter;
+      const grid = document.getElementById("loreGrid");
+      const footer = document.getElementById("loreLockedFooter");
+      const catRow = document.getElementById("loreCategoryRow");
+      const q = state.loreSearch.trim().toLowerCase();
+
+      document.querySelectorAll(".lore-tab-btn").forEach(btn => {
+        const active = state.loreTab === btn.dataset.loretab;
+        btn.className = active
+          ? "lore-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-[#9A6E28] bg-[#F3E7CC] text-[#241C15] transition-colors"
+          : "lore-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-[#D8CBB0] bg-[#FCF9F2] text-[#6C5D4D] hover:text-[#241C15] transition-colors";
+      });
+
+      if (state.loreTab === "weapons") {
+        catRow.classList.add("hidden");
+        const unlocked = getUnlockedWeapons(ch);
+        const lockedCount = WEAPONS.length - unlocked.length;
+        const filtered = unlocked.filter(w => {
+          const st = getWeaponStage(w, ch);
+          return !q || w.name.toLowerCase().includes(q) || w.en.toLowerCase().includes(q) || w.category.includes(q) || st.desc.toLowerCase().includes(q);
+        });
+
+        grid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5";
+        grid.innerHTML = filtered.map(w => {
+          const st = getWeaponStage(w, ch);
+          const wielder = CHARACTERS.find(c => c.id === w.wielder && c.firstAppear <= ch);
+          const wielderName = wielder ? getCharStage(wielder, ch).displayName : null;
+          return `<article class="parchment-card rounded-xl overflow-hidden flex flex-col justify-between">
+            <div>
+              ${w.image ? `
+                <button type="button" data-weapon-img="${escapeHtml(w.image)}" data-weapon-title="${escapeHtml(w.name)} (${escapeHtml(w.en)})" data-weapon-sub="${escapeHtml(w.origin)}" class="portrait-trigger portrait-frame w-full h-40 block text-left">
+                  <img src="${w.image}" alt="${escapeHtml(w.name)}" referrerpolicy="no-referrer" loading="lazy" class="w-full h-full object-cover object-center" onerror="this.style.display='none'" />
+                  <span class="absolute top-2.5 left-2.5 text-[11px] font-semibold px-2 py-0.5 rounded bg-[#241C15]/80 text-[#F3E7CC]">${w.category}</span>
+                </button>
+              ` : `
+                <div class="w-full h-24 bg-gradient-to-br from-[#ECE3CF] to-[#DFD2B6] flex items-center justify-between px-4 border-b border-[#D8CBB0]">
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[#FCF9F2] text-[#7D571D] border border-[#D8CBB0]">${w.category}</span>
+                  <span class="font-serif-display text-sm text-[#6C5D4D] italic">${w.en}</span>
+                </div>
+              `}
+              <div class="p-4 pb-3">
+                <h3 class="font-serif-display text-base font-bold text-[#241C15]">${w.name}</h3>
+                <p class="text-[11px] text-[#6C5D4D] mt-0.5">${w.origin}</p>
+                <p class="text-xs text-[#7D571D] bg-[#F3E7CC]/60 px-2.5 py-1.5 rounded-lg mt-2 border border-[#D8CBB0]/80">${w.inscription}</p>
+                <p class="text-xs text-[#4A3F35] mt-2 leading-relaxed">${st.desc}</p>
+              </div>
+            </div>
+            <div class="px-4 py-2.5 border-t border-[#D8CBB0]/70 bg-[#F4EEE1]/40 flex items-center justify-between text-xs">
+              <span class="text-[#6C5D4D]">第 ${w.unlock} 章解锁</span>
+              ${wielderName ? `<button type="button" data-weapon-wielder="${wielder.id}" class="text-[#9A6E28] hover:text-[#7D571D] font-semibold">持有者：${wielderName} →</button>` : `<span class="text-[#6C5D4D]">中土器物</span>`}
+            </div>
+          </article>`;
+        }).join("") || `<div class="col-span-full text-center py-10 text-sm text-[#6C5D4D]">没有找到匹配的已解锁武器或圣物。</div>`;
+
+        grid.querySelectorAll("[data-weapon-img]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            openImageModal(btn.dataset.weaponImg, btn.dataset.weaponTitle, btn.dataset.weaponSub);
+          });
+        });
+        grid.querySelectorAll("[data-weapon-wielder]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.selectedCharId = btn.dataset.weaponWielder;
+            switchTab("graph");
+          });
+        });
+
+        footer.innerHTML = `<span>已隐藏 <strong>${lockedCount}</strong> 件后续章节才会出现的武器与圣物。</span><span>当前进度：第 ${ch} 章</span>`;
+      } else if (state.loreTab === "compendium") {
+        const cats = ["all", "纪元历史", "种族图谱", "巫师与神明", "语言文字"];
+        catRow.classList.remove("hidden");
+        catRow.innerHTML = cats.map(c => {
+          const active = state.loreCategory === c;
+          return `<button type="button" data-lorecat="${c}" class="shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${active ? "border-[#9A6E28] bg-[#F3E7CC] text-[#241C15]" : "border-[#D8CBB0] bg-[#FCF9F2] text-[#6C5D4D]"}">${c === "all" ? "全部设定" : c}</button>`;
+        }).join("");
+        catRow.querySelectorAll("[data-lorecat]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.loreCategory = btn.dataset.lorecat;
+            renderLore();
+          });
+        });
+
+        const unlocked = getUnlockedLore(ch);
+        const lockedCount = LORE_ENTRIES.length - unlocked.length;
+        const filtered = unlocked.filter(item => {
+          const matchCat = state.loreCategory === "all" || item.cat === state.loreCategory;
+          const matchQ = !q || item.title.toLowerCase().includes(q) || item.content.toLowerCase().includes(q) || item.cat.includes(q);
+          return matchCat && matchQ;
+        });
+
+        grid.className = "grid grid-cols-1 md:grid-cols-2 gap-3.5";
+        grid.innerHTML = filtered.map(item => `
+          <article class="parchment-card rounded-xl p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3E7CC] text-[#7D571D]">${item.cat}</span>
+              <span class="text-[11px] text-[#6C5D4D]">第 ${item.unlock} 章解锁</span>
+            </div>
+            <h3 class="font-serif-display text-base font-bold text-[#241C15]">${item.title}</h3>
+            <p class="text-xs text-[#9A6E28] font-medium">${item.sub}</p>
+            <p class="text-xs sm:text-sm text-[#4A3F35] leading-relaxed">${item.content}</p>
+          </article>
+        `).join("") || `<div class="col-span-full text-center py-10 text-sm text-[#6C5D4D]">没有找到匹配的设定词条。</div>`;
+
+        footer.innerHTML = `<span>已隐藏 <strong>${lockedCount}</strong> 条与后续势力相关的设定词条。</span><span>当前进度：第 ${ch} 章</span>`;
+      } else {
+        catRow.classList.add("hidden");
+        const unlocked = getUnlockedDiffs(ch);
+        const lockedCount = ADAPTATION_DIFFS.length - unlocked.length;
+        const filtered = unlocked.filter(d => !q || d.title.toLowerCase().includes(q) || d.book.toLowerCase().includes(q) || d.film.toLowerCase().includes(q));
+
+        grid.className = "grid grid-cols-1 md:grid-cols-2 gap-3.5";
+        grid.innerHTML = filtered.map(d => `
+          <article class="parchment-card rounded-xl p-4 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#ECE3CF] text-[#6C5D4D]">${d.chLabel}</span>
+              <span class="text-[11px] text-[#2C5E43] font-medium">已读解锁</span>
+            </div>
+            <h3 class="font-serif-display text-base font-bold text-[#241C15]">${d.title}</h3>
+            <div class="p-2.5 rounded-lg bg-[#F4EEE1]/80 border border-[#D8CBB0] text-xs leading-relaxed">
+              <span class="font-semibold text-[#2C5E43] block mb-0.5">小说原著</span>
+              <span class="text-[#3C322A]">${d.book}</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#FCF9F2] border border-[#D8CBB0] text-xs leading-relaxed">
+              <span class="font-semibold text-[#335375] block mb-0.5">彼得·杰克逊电影版</span>
+              <span class="text-[#3C322A]">${d.film}</span>
+            </div>
+          </article>
+        `).join("") || `<div class="col-span-full text-center py-10 text-sm text-[#6C5D4D]">当前阅读进度下暂无已解锁的原著与影版对照。</div>`;
+
+        footer.innerHTML = `<span>已隐藏 <strong>${lockedCount}</strong> 条后续章节的原著与影版差异，防止提前剧透。</span><span>当前进度：第 ${ch} 章</span>`;
+      }
+    }
+
+    // =========================================================================
+    // 14. VIEW 5: CHAPTER CHECKLIST & READING NOTES
     // =========================================================================
     function renderChaptersAndNotes() {
       const ch = state.chapter;
@@ -2111,8 +2560,7 @@
       const listEl = document.getElementById("chapterListContainer");
       const filteredBooks = [1, 2, 3, 4, 5, 6].filter(b => {
         if (state.bookFilter === "all") return true;
-        const vol = Math.ceil(b / 2);
-        return String(vol) === state.bookFilter;
+        return String(Math.ceil(b / 2)) === state.bookFilter;
       });
 
       listEl.innerHTML = filteredBooks.map(bookNum => {
@@ -2147,12 +2595,9 @@
       }).join("");
 
       listEl.querySelectorAll("[data-jump-chapter]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          setChapter(Number(btn.dataset.jumpChapter));
-        });
+        btn.addEventListener("click", () => setChapter(Number(btn.dataset.jumpChapter)));
       });
 
-      // Notes Editor
       document.getElementById("noteTargetChapter").textContent = `${VOL_NAMES[chObj.vol]} · ${BOOK_ROMAN[chObj.book]} 第${chObj.num}章：${chObj.title}`;
       document.getElementById("chapterNoteTextarea").value = state.notes[ch] || "";
 
@@ -2174,36 +2619,26 @@
         }).join("");
 
         savedList.querySelectorAll("[data-note-jump]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            setChapter(Number(btn.dataset.noteJump));
-          });
+          btn.addEventListener("click", () => setChapter(Number(btn.dataset.noteJump)));
         });
       }
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-
     // =========================================================================
-    // 13. GLOBAL STATE ACTIONS & EVENT BINDING
+    // 15. GLOBAL ACTIONS & EVENTS
     // =========================================================================
     function setChapter(newCh) {
       const clamped = Math.max(1, Math.min(CHAPTERS.length, newCh));
       state.chapter = clamped;
       saveChapterToStorage();
-
-      // Update default map focus to current chapter location
-      const chObj = getChapterObj(clamped);
-      state.selectedMapTarget = { type: "location", id: chObj.loc };
-
+      state.selectedMapTarget = { type: "location", id: getChapterObj(clamped).loc };
       renderHeaderAndStrip();
       renderActiveView();
     }
 
     function switchTab(tabName) {
       state.activeTab = tabName;
-      document.querySelectorAll(".tab-btn").forEach(btn => {
+      document.querySelectorAll("[data-tab]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
       document.querySelectorAll(".view-panel").forEach(panel => {
@@ -2213,15 +2648,11 @@
     }
 
     function renderActiveView() {
-      if (state.activeTab === "map") {
-        renderMap();
-      } else if (state.activeTab === "graph") {
-        renderGraph();
-      } else if (state.activeTab === "codex") {
-        renderCodex();
-      } else if (state.activeTab === "chapters") {
-        renderChaptersAndNotes();
-      }
+      if (state.activeTab === "map") renderMap();
+      else if (state.activeTab === "graph") renderGraph();
+      else if (state.activeTab === "codex") renderCodex();
+      else if (state.activeTab === "lore") renderLore();
+      else if (state.activeTab === "chapters") renderChaptersAndNotes();
     }
 
     function stopAutoPlay() {
@@ -2234,13 +2665,8 @@
     }
 
     function toggleAutoPlay() {
-      if (state.isPlaying) {
-        stopAutoPlay();
-        return;
-      }
-      if (state.chapter >= CHAPTERS.length) {
-        setChapter(1);
-      }
+      if (state.isPlaying) { stopAutoPlay(); return; }
+      if (state.chapter >= CHAPTERS.length) setChapter(1);
       state.isPlaying = true;
       document.getElementById("playBtnLabel").textContent = "暂停演示";
       state.playTimer = setInterval(() => {
@@ -2255,9 +2681,7 @@
 
     function copyTextFallback(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast("已复制到剪贴板")).catch(() => {
-          legacyCopy(text);
-        });
+        navigator.clipboard.writeText(text).then(() => showToast("已复制到剪贴板")).catch(() => legacyCopy(text));
       } else {
         legacyCopy(text);
       }
@@ -2280,65 +2704,47 @@
     }
 
     function initEvents() {
-      // Tabs
-      document.querySelectorAll(".tab-btn").forEach(btn => {
+      document.querySelectorAll("[data-tab]").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
 
-      // Volume quick pills
+      // Mobile progress bar toggle & quick prev/next
+      document.getElementById("mobileProgressToggle").addEventListener("click", () => {
+        state.mobileProgressOpen = !state.mobileProgressOpen;
+        const panel = document.getElementById("progressControlPanel");
+        panel.classList.toggle("hidden", !state.mobileProgressOpen);
+        panel.classList.toggle("flex", state.mobileProgressOpen);
+      });
+      document.getElementById("mobilePrevBtn").addEventListener("click", () => { stopAutoPlay(); setChapter(state.chapter - 1); });
+      document.getElementById("mobileNextBtn").addEventListener("click", () => { stopAutoPlay(); setChapter(state.chapter + 1); });
+
       document.querySelectorAll(".vol-pill").forEach(btn => {
         btn.addEventListener("click", () => {
           stopAutoPlay();
-          const v = Number(btn.dataset.vol);
-          const firstCh = CHAPTERS.find(c => c.vol === v);
+          const firstCh = CHAPTERS.find(c => c.vol === Number(btn.dataset.vol));
           if (firstCh) setChapter(firstCh.id);
         });
       });
 
-      // Chapter dropdown & slider & prev/next
-      document.getElementById("chapterSelect").addEventListener("change", (e) => {
-        stopAutoPlay();
-        setChapter(Number(e.target.value));
-      });
-      document.getElementById("chapterSlider").addEventListener("input", (e) => {
-        stopAutoPlay();
-        setChapter(Number(e.target.value));
-      });
-      document.getElementById("prevChapterBtn").addEventListener("click", () => {
-        stopAutoPlay();
-        setChapter(state.chapter - 1);
-      });
-      document.getElementById("nextChapterBtn").addEventListener("click", () => {
-        stopAutoPlay();
-        setChapter(state.chapter + 1);
-      });
+      document.getElementById("chapterSelect").addEventListener("change", (e) => { stopAutoPlay(); setChapter(Number(e.target.value)); });
+      document.getElementById("chapterSlider").addEventListener("input", (e) => { stopAutoPlay(); setChapter(Number(e.target.value)); });
+      document.getElementById("prevChapterBtn").addEventListener("click", () => { stopAutoPlay(); setChapter(state.chapter - 1); });
+      document.getElementById("nextChapterBtn").addEventListener("click", () => { stopAutoPlay(); setChapter(state.chapter + 1); });
       document.getElementById("playToggleBtn").addEventListener("click", toggleAutoPlay);
 
-      // Quick note jump
       document.getElementById("quickNoteBtn").addEventListener("click", () => {
         switchTab("chapters");
         setTimeout(() => document.getElementById("chapterNoteTextarea").focus(), 60);
       });
 
-      // Map party filters
       document.querySelectorAll(".party-filter-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.partyFilter = btn.dataset.party;
-          renderMap();
-        });
+        btn.addEventListener("click", () => { state.partyFilter = btn.dataset.party; renderMap(); });
       });
 
-      // Graph filters & controls
       document.querySelectorAll(".faction-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.graphFaction = btn.dataset.faction;
-          renderGraph();
-        });
+        btn.addEventListener("click", () => { state.graphFaction = btn.dataset.faction; renderGraph(); });
       });
-      document.getElementById("graphSearchInput").addEventListener("input", (e) => {
-        state.graphSearch = e.target.value;
-        renderGraph();
-      });
+      document.getElementById("graphSearchInput").addEventListener("input", (e) => { state.graphSearch = e.target.value; renderGraph(); });
       document.getElementById("toggleEdgeLabelsBtn").addEventListener("click", (e) => {
         state.showEdgeLabels = !state.showEdgeLabels;
         e.target.textContent = state.showEdgeLabels ? "隐藏关系文字" : "显示关系文字";
@@ -2349,27 +2755,30 @@
         renderGraph();
       });
 
-      // Codex controls
       document.querySelectorAll(".codex-tab-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.codexTab = btn.dataset.codex;
-          renderCodex();
-        });
+        btn.addEventListener("click", () => { state.codexTab = btn.dataset.codex; renderCodex(); });
       });
-      document.getElementById("codexSearchInput").addEventListener("input", (e) => {
-        state.codexSearch = e.target.value;
-        renderCodex();
-      });
+      document.getElementById("codexSearchInput").addEventListener("input", (e) => { state.codexSearch = e.target.value; renderCodex(); });
 
-      // Chapter checklist book filter
+      document.querySelectorAll(".lore-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => { state.loreTab = btn.dataset.loretab; renderLore(); });
+      });
+      document.getElementById("loreSearchInput").addEventListener("input", (e) => { state.loreSearch = e.target.value; renderLore(); });
+
       document.querySelectorAll(".book-filter-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.bookFilter = btn.dataset.bookfilter;
-          renderChaptersAndNotes();
-        });
+        btn.addEventListener("click", () => { state.bookFilter = btn.dataset.bookfilter; renderChaptersAndNotes(); });
       });
 
-      // Notes save / copy / export / import
+      // Lightbox modal close
+      document.getElementById("closeModalBtn").addEventListener("click", closeImageModal);
+      document.getElementById("imageModal").addEventListener("click", (e) => {
+        if (e.target.id === "imageModal") closeImageModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeImageModal();
+      });
+
+      // Notes
       const noteTa = document.getElementById("chapterNoteTextarea");
       const saveCurrentNote = (silent = false) => {
         state.notes[state.chapter] = noteTa.value;
@@ -2380,16 +2789,11 @@
       };
       document.getElementById("saveNoteBtn").addEventListener("click", () => saveCurrentNote(false));
       noteTa.addEventListener("blur", () => {
-        if ((state.notes[state.chapter] || "") !== noteTa.value) {
-          saveCurrentNote(true);
-        }
+        if ((state.notes[state.chapter] || "") !== noteTa.value) saveCurrentNote(true);
       });
       document.getElementById("copyNoteBtn").addEventListener("click", () => {
         const text = noteTa.value.trim();
-        if (!text) {
-          showToast("当前章节笔记为空");
-          return;
-        }
+        if (!text) { showToast("当前章节笔记为空"); return; }
         copyTextFallback(text);
       });
       document.getElementById("exportNotesBtn").addEventListener("click", () => {
@@ -2403,9 +2807,7 @@
         URL.revokeObjectURL(url);
         showToast("已导出阅读进度与笔记");
       });
-      document.getElementById("importNotesBtn").addEventListener("click", () => {
-        document.getElementById("importNotesFile").click();
-      });
+      document.getElementById("importNotesBtn").addEventListener("click", () => document.getElementById("importNotesFile").click());
       document.getElementById("importNotesFile").addEventListener("change", (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -2417,11 +2819,8 @@
               state.notes = { ...state.notes, ...data.notes };
               saveNotesToStorage();
             }
-            if (data.chapter >= 1 && data.chapter <= CHAPTERS.length) {
-              setChapter(data.chapter);
-            } else {
-              renderChaptersAndNotes();
-            }
+            if (data.chapter >= 1 && data.chapter <= CHAPTERS.length) setChapter(data.chapter);
+            else renderChaptersAndNotes();
             showToast("笔记导入成功");
           } catch (err) {
             showToast("导入失败：JSON 格式无效");
@@ -2431,7 +2830,6 @@
         reader.readAsText(file);
       });
 
-      // Responsive re-render on resize
       window.addEventListener("resize", () => {
         clampMapTransform();
         applyMapTransform();
@@ -2439,15 +2837,12 @@
       });
     }
 
-    // Boot
     window.addEventListener("DOMContentLoaded", () => {
       loadStorage();
       populateChapterSelect();
       initMapPanZoom();
       initEvents();
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
+      if (window.lucide) window.lucide.createIcons();
       setChapter(state.chapter);
     });
   </script>
