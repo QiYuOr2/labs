@@ -1,0 +1,2567 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>三文明历史对照时间轴 · 两河流域 / 中国 / 日本</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --bg-deep: #ede5d6;
+      --surface: #fcfaf5;
+      --surface-hover: #fffdf9;
+      --ink: #1e1a15;
+      --ink-soft: #4e463c;
+      --muted: #786e61;
+      --line: #ddd3c2;
+      --line-strong: #c8bba6;
+
+      --meso: #b4532a;
+      --meso-deep: #8c3d1b;
+      --meso-bg: #fbf2ec;
+      --meso-border: #e7c5b3;
+
+      --china: #276757;
+      --china-deep: #1b4d40;
+      --china-bg: #eef6f3;
+      --china-border: #b6d8cd;
+
+      --japan: #355078;
+      --japan-deep: #243959;
+      --japan-bg: #eef2f8;
+      --japan-border: #bac8de;
+
+      --gold: #9a7428;
+      --gold-bg: #faf4e3;
+      --gold-border: #e5d29c;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(30, 26, 21, 0.05);
+      --shadow-md: 0 6px 20px rgba(30, 26, 21, 0.08);
+      --shadow-lg: 0 18px 44px rgba(30, 26, 21, 0.16);
+
+      --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+      --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(180, 83, 42, 0.05), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(53, 80, 120, 0.05), transparent 34%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .masthead {
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #faf6ee 0%, var(--bg) 100%);
+      padding: 28px 20px 22px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--meso);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .brand-eyebrow svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.6rem, 2.8vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--ink-soft);
+      font-size: 14px;
+      max-width: 680px;
+    }
+
+    .civ-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-soft);
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.meso { background: var(--meso); }
+    .legend-dot.china { background: var(--china); }
+    .legend-dot.japan { background: var(--japan); }
+
+    .slicer-section {
+      padding: 20px 20px 8px;
+    }
+
+    .slicer-card {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 18px 20px 20px;
+    }
+
+    .slicer-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .slicer-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .slicer-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .slicer-year {
+      font-family: var(--font-serif);
+      font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slicer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .slicer-meta span {
+      background: var(--bg);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+    }
+
+    .slicer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg);
+      border-color: var(--ink-soft);
+      color: var(--ink);
+    }
+
+    .slider-wrap {
+      position: relative;
+      margin: 6px 0 12px;
+    }
+
+    .year-slider {
+      width: 100%;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--meso-border) 0%, var(--gold-border) 48%, var(--china-border) 74%, var(--japan-border) 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .year-slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 3px solid var(--surface);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+      cursor: grab;
+      transition: transform 0.12s;
+    }
+
+    .year-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .year-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 3px solid var(--surface);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+      cursor: grab;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      user-select: none;
+    }
+
+    .anchor-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .anchor-chip {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .anchor-chip:hover {
+      border-color: var(--meso);
+      color: var(--meso-deep);
+      background: var(--meso-bg);
+    }
+
+    .anchor-chip.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .slice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .slice-box {
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      cursor: pointer;
+      transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+    }
+
+    .slice-box:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .slice-box.meso { background: var(--meso-bg); border-color: var(--meso-border); }
+    .slice-box.china { background: var(--china-bg); border-color: var(--china-border); }
+    .slice-box.japan { background: var(--japan-bg); border-color: var(--japan-border); }
+
+    .slice-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .slice-box.meso .slice-box-head { color: var(--meso-deep); }
+    .slice-box.china .slice-box-head { color: var(--china-deep); }
+    .slice-box.japan .slice-box-head { color: var(--japan-deep); }
+
+    .slice-box-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 4px;
+    }
+
+    .slice-box-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    .insights-section {
+      padding: 8px 20px 4px;
+    }
+
+    .insights-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .insights-heading {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .insights-grid.collapsed {
+      display: none;
+    }
+
+    .insight-card {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .insight-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .insight-card strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+
+    .toolbar-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(246, 241, 231, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 20px;
+      margin-top: 12px;
+    }
+
+    .toolbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .pill-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .pill-btn.sumer-focus.active {
+      background: var(--meso);
+      border-color: var(--meso);
+      color: #fff;
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      width: 210px;
+      padding: 6px 28px 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, width 0.15s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--meso);
+      width: 240px;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 15px;
+      cursor: pointer;
+      display: none;
+      padding: 0 4px;
+    }
+
+    .search-clear.visible {
+      display: inline-block;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-deep);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .main-area {
+      padding: 18px 20px 56px;
+    }
+
+    .civ-toggle-bar {
+      display: none;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .civ-toggle-btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .civ-toggle-btn.active.meso { background: var(--meso); color: #fff; border-color: var(--meso); }
+    .civ-toggle-btn.active.china { background: var(--china); color: #fff; border-color: var(--china); }
+    .civ-toggle-btn.active.japan { background: var(--japan); color: #fff; border-color: var(--japan); }
+
+    .matrix-header {
+      display: grid;
+      grid-template-columns: 118px repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .col-head {
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .col-head.time-col {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      justify-content: center;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .col-head.meso { border-top: 3px solid var(--meso); color: var(--meso-deep); }
+    .col-head.china { border-top: 3px solid var(--china); color: var(--china-deep); }
+    .col-head.japan { border-top: 3px solid var(--japan); color: var(--japan-deep); }
+
+    .col-head span.en {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.72;
+    }
+
+    .epoch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .epoch-row {
+      display: grid;
+      grid-template-columns: 118px repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+      padding-top: 14px;
+      border-top: 1px dashed var(--line-strong);
+      scroll-margin-top: 84px;
+    }
+
+    .epoch-row:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .epoch-row.highlighted {
+      background: rgba(154, 116, 40, 0.08);
+      border-radius: var(--radius-md);
+      padding: 12px 8px;
+      margin: 0 -8px;
+    }
+
+    .epoch-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 4px;
+    }
+
+    .epoch-span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .epoch-name {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .epoch-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .civ-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .era-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s, background 0.14s;
+      position: relative;
+    }
+
+    .era-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      background: var(--surface-hover);
+    }
+
+    .era-card.meso { border-left-color: var(--meso); }
+    .era-card.china { border-left-color: var(--china); }
+    .era-card.japan { border-left-color: var(--japan); }
+
+    .era-card.sumer-key {
+      background: linear-gradient(180deg, #fffaf6 0%, #fcfaf5 100%);
+      border-color: var(--meso-border);
+      border-left-color: var(--meso);
+    }
+
+    .era-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .era-years {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .era-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--meso-bg);
+      color: var(--meso-deep);
+      border: 1px solid var(--meso-border);
+      white-space: nowrap;
+    }
+
+    .era-title {
+      margin: 0 0 5px;
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .era-summary {
+      margin: 0 0 8px;
+      font-size: 12.8px;
+      color: var(--ink-soft);
+      line-height: 1.52;
+    }
+
+    .era-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink-soft);
+      border: 1px solid var(--line);
+    }
+
+    .empty-col-note {
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+      padding: 10px 12px;
+      border: 1px dashed var(--line);
+      border-radius: var(--radius-md);
+      background: rgba(252, 250, 245, 0.5);
+    }
+
+    .linear-wrap {
+      display: none;
+    }
+
+    .linear-wrap.active {
+      display: block;
+    }
+
+    .linear-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .linear-stage {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      padding: 16px 14px 24px;
+    }
+
+    .linear-grid-head {
+      display: grid;
+      grid-template-columns: 78px repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .linear-canvas {
+      position: relative;
+      display: grid;
+      grid-template-columns: 78px repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .linear-axis {
+      position: relative;
+      border-right: 1px solid var(--line-strong);
+    }
+
+    .axis-tick {
+      position: absolute;
+      left: 0;
+      right: 8px;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .axis-gridline {
+      position: absolute;
+      left: 78px;
+      right: 0;
+      height: 1px;
+      background: var(--line);
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .axis-gridline.major {
+      background: var(--line-strong);
+      opacity: 0.9;
+    }
+
+    .linear-lane {
+      position: relative;
+    }
+
+    .linear-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      overflow: hidden;
+      border: 1px solid transparent;
+      transition: transform 0.12s, box-shadow 0.12s, z-index 0.12s;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .linear-bar:hover {
+      z-index: 10;
+      box-shadow: var(--shadow-md);
+      transform: scale(1.01);
+    }
+
+    .linear-bar.meso {
+      background: var(--meso-bg);
+      border-color: var(--meso-border);
+      border-left: 4px solid var(--meso);
+      color: var(--meso-deep);
+    }
+
+    .linear-bar.china {
+      background: var(--china-bg);
+      border-color: var(--china-border);
+      border-left: 4px solid var(--china);
+      color: var(--china-deep);
+    }
+
+    .linear-bar.japan {
+      background: var(--japan-bg);
+      border-color: var(--japan-border);
+      border-left: 4px solid var(--japan);
+      color: var(--japan-deep);
+    }
+
+    .linear-bar-title {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .linear-bar-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .linear-cursor-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--gold);
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .linear-cursor-badge {
+      position: absolute;
+      left: 4px;
+      top: -11px;
+      background: var(--gold);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-lg);
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 20, 16, 0.56);
+      backdrop-filter: blur(3px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 24px 26px;
+      position: relative;
+      animation: modalIn 0.16s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-soft);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .modal-civ-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal-civ-badge.meso { background: var(--meso-bg); color: var(--meso-deep); border: 1px solid var(--meso-border); }
+    .modal-civ-badge.china { background: var(--china-bg); color: var(--china-deep); border: 1px solid var(--china-border); }
+    .modal-civ-badge.japan { background: var(--japan-bg); color: var(--japan-deep); border: 1px solid var(--japan-border); }
+
+    .modal-title {
+      margin: 0 36px 6px 0;
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      line-height: 1.3;
+    }
+
+    .modal-years {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .modal-book-note {
+      background: var(--meso-bg);
+      border: 1px solid var(--meso-border);
+      border-left: 3.5px solid var(--meso);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .modal-book-note strong {
+      color: var(--meso-deep);
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      line-height: 1.72;
+      margin: 0 0 14px;
+    }
+
+    .modal-section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      text-transform: uppercase;
+    }
+
+    .parallel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .parallel-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .parallel-item:hover {
+      border-color: var(--ink-soft);
+      background: var(--surface);
+    }
+
+    .parallel-item-left {
+      font-size: 13px;
+    }
+
+    .parallel-item-left strong {
+      color: var(--ink);
+    }
+
+    .parallel-item-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .parallel-civ-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .parallel-civ-tag.meso { background: var(--meso-bg); color: var(--meso-deep); }
+    .parallel-civ-tag.china { background: var(--china-bg); color: var(--china-deep); }
+    .parallel-civ-tag.japan { background: var(--japan-bg); color: var(--japan-deep); }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 20px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      .insights-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .slice-grid {
+        grid-template-columns: 1fr;
+      }
+      .matrix-header {
+        display: none;
+      }
+      .civ-toggle-bar {
+        display: flex;
+      }
+      .epoch-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .epoch-rail {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+        padding: 8px 12px;
+        background: var(--bg-deep);
+        border-radius: var(--radius-sm);
+      }
+      .civ-col[data-hidden="true"] {
+        display: none;
+      }
+      .civ-col::before {
+        content: attr(data-civ-label);
+        font-family: var(--font-serif);
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--muted);
+        margin-bottom: -4px;
+      }
+      .civ-col.meso::before { color: var(--meso-deep); }
+      .civ-col.china::before { color: var(--china-deep); }
+      .civ-col.japan::before { color: var(--japan-deep); }
+    }
+
+    @media (max-width: 600px) {
+      .insights-grid {
+        grid-template-columns: 1fr;
+      }
+      .search-box input,
+      .search-box input:focus {
+        width: 100%;
+      }
+      .toolbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .search-box {
+        flex: 1;
+      }
+      .linear-grid-head,
+      .linear-canvas {
+        grid-template-columns: 56px repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .axis-gridline {
+        left: 56px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container">
+      <div class="masthead-top">
+        <div>
+          <div class="brand-eyebrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 5h16M4 12h16M4 19h10M7 5l2 3-2 3M13 12l2 3-2 3"/>
+            </svg>
+            <span>CHRONOLOGY ATLAS · 两河年代采用学界主流中年表</span>
+          </div>
+          <h1>三文明历史对照时间轴</h1>
+          <p class="subtitle">
+            以阅读拱玉书《苏美尔文明》为起点，将<strong>两河流域</strong>、<strong>中国</strong>与<strong>日本</strong>置于同一时间坐标系下，建立清晰的跨文明时间感。
+          </p>
+        </div>
+        <div class="civ-legend" aria-label="文明图例">
+          <span class="legend-pill"><span class="legend-dot meso"></span>两河流域 · 泥板赭</span>
+          <span class="legend-pill"><span class="legend-dot china"></span>中国历史 · 青铜绿</span>
+          <span class="legend-pill"><span class="legend-dot japan"></span>日本历史 · 蓝染青</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="slicer-section" aria-label="任意年份横切面">
+    <div class="container">
+      <div class="slicer-card">
+        <div class="slicer-head">
+          <div class="slicer-title-wrap">
+            <span class="slicer-label">时空横切面</span>
+            <span class="slicer-year" id="sliceYearDisplay">公元前 2100 年</span>
+            <div class="slicer-meta">
+              <span id="sliceAgo">距今约 4126 年</span>
+              <span id="sliceVsCuneiform">楔形文字诞生后 +1100 年</span>
+            </div>
+          </div>
+          <div class="slicer-actions">
+            <button type="button" class="btn-ghost" id="btnJumpTimeline">定位到时间轴 ↓</button>
+          </div>
+        </div>
+
+        <div class="slider-wrap">
+          <input
+            type="range"
+            id="yearSlider"
+            class="year-slider"
+            min="0"
+            max="1000"
+            value="420"
+            aria-label="拖动选择历史年份"
+          />
+          <div class="slider-ticks">
+            <span>前5500</span>
+            <span>前3500</span>
+            <span>前2100</span>
+            <span>前1000</span>
+            <span>公元元年</span>
+            <span>1000年</span>
+            <span>2026年</span>
+          </div>
+        </div>
+
+        <div class="anchor-chips" id="anchorChips" aria-label="关键历史锚点"></div>
+
+        <div class="slice-grid" id="sliceGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="insights-section" aria-label="跨文明时间感速览">
+    <div class="container">
+      <div class="insights-toggle-row">
+        <span class="insights-heading">✦ 读《苏美尔文明》最易颠覆直觉的 4 个时间锚点（点击跳转）</span>
+        <button type="button" class="btn-ghost" id="btnToggleInsights">收起</button>
+      </div>
+      <div class="insights-grid" id="insightsGrid">
+        <div class="insight-card" data-jump-year="-3200">
+          <strong>前3200年 · 文字相差约两千年</strong>
+          乌鲁克出现原始楔形文字时，中国正值仰韶晚期/良渚初兴，距殷墟甲骨文还有近 1900 年；日本处于绳文时代中期。
+        </div>
+        <div class="insight-card" data-jump-year="-2004">
+          <strong>前2004年 · 苏美尔落幕与夏代初兴</strong>
+          乌尔第三王朝覆灭、苏美尔政治史终结时，中国大约才刚刚进入夏代（二里头前夜），商朝还要再等约 400 年。
+        </div>
+        <div class="insight-card" data-jump-year="-1754">
+          <strong>前1754年 · 汉谟拉比 vs 二里头</strong>
+          巴比伦颁布《汉谟拉比法典》时，中国处在二里头青铜时代，日本仍在绳文晚期，距弥生水稻农耕尚有千年。
+        </div>
+        <div class="insight-card" data-jump-year="762">
+          <strong>公元8世纪 · 巴格达、长安与奈良</strong>
+          阿拔斯王朝在底格里斯河畔建巴格达（智慧宫）时，中国是中唐，日本正值奈良时代，正仓院至今存有西亚琉璃器。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar-sticky">
+    <div class="container toolbar-inner">
+      <div class="filter-pills" id="rangeFilters" role="tablist" aria-label="时间段筛选">
+        <button type="button" class="pill-btn active" data-range="all">全时段</button>
+        <button type="button" class="pill-btn sumer-focus" data-range="sumer">苏美尔精读 · 前5500–前1600</button>
+        <button type="button" class="pill-btn" data-range="bronze">青铜与轴心 · 前1600–前200</button>
+        <button type="button" class="pill-btn" data-range="imperial">帝国与古典 · 前200–1900</button>
+        <button type="button" class="pill-btn" data-range="modern">近现代 · 1850–今</button>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="搜索王朝、人物、遗址（按 /）" aria-label="搜索历史词条" />
+          <button type="button" class="search-clear" id="searchClear" aria-label="清除搜索">&times;</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="视图模式">
+          <button type="button" id="btnModeMatrix" class="active">分期对照</button>
+          <button type="button" id="btnModeLinear">真实比例尺</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="main-area">
+    <div class="container">
+      <div class="civ-toggle-bar" id="civToggleBar">
+        <button type="button" class="civ-toggle-btn active meso" data-civ="meso">两河流域 ✓</button>
+        <button type="button" class="civ-toggle-btn active china" data-civ="china">中国历史 ✓</button>
+        <button type="button" class="civ-toggle-btn active japan" data-civ="japan">日本历史 ✓</button>
+      </div>
+
+      <section id="matrixView" aria-label="分期对照时间轴">
+        <div class="matrix-header">
+          <div class="col-head time-col">时间带</div>
+          <div class="col-head meso">两河流域 <span class="en">Mesopotamia</span></div>
+          <div class="col-head china">中国历史 <span class="en">China</span></div>
+          <div class="col-head japan">日本历史 <span class="en">Japan</span></div>
+        </div>
+        <div class="epoch-list" id="epochList"></div>
+      </section>
+
+      <section id="linearView" class="linear-wrap" aria-label="真实比例尺时间轴">
+        <div class="linear-controls">
+          <span><strong>真实时间比例尺：</strong>每一段色块高度严格按实际持续年数绘制，直观感受绳文、苏美尔与近代的时间跨度差异（点击色块查看详情）。</span>
+          <div class="segmented" role="group" aria-label="比例尺缩放">
+            <button type="button" data-zoom="0.22" class="zoom-btn">紧凑</button>
+            <button type="button" data-zoom="0.38" class="zoom-btn active">标准</button>
+            <button type="button" data-zoom="0.65" class="zoom-btn">精细</button>
+          </div>
+        </div>
+        <div class="linear-stage">
+          <div class="linear-grid-head">
+            <div style="text-align:right; color:var(--muted); font-family:var(--font-mono); font-size:12px;">年份</div>
+            <div style="color:var(--meso-deep);">两河流域</div>
+            <div style="color:var(--china-deep);">中国历史</div>
+            <div style="color:var(--japan-deep);">日本历史</div>
+          </div>
+          <div class="linear-canvas" id="linearCanvas"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      三文明历史对照时间轴 · 专为阅读拱玉书《苏美尔文明》及跨文明横向对照整理 · 美索不达米亚早期年代采用学界主流中年表（Middle Chronology）
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <button type="button" class="modal-close" id="modalClose" aria-label="关闭详情">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const CURRENT_YEAR = 2026;
+
+    const CIV_META = {
+      meso: { name: "两河流域", en: "Mesopotamia" },
+      china: { name: "中国历史", en: "China" },
+      japan: { name: "日本历史", en: "Japan" }
+    };
+
+    const ANCHORS = [
+      { year: -4500, label: "前4500 · 欧贝德神庙" },
+      { year: -3200, label: "前3200 · 楔形文字诞生" },
+      { year: -2700, label: "前2700 · 吉尔伽美什" },
+      { year: -2550, label: "前2550 · 乌尔王陵" },
+      { year: -2334, label: "前2334 · 萨尔贡建帝国" },
+      { year: -2100, label: "前2100 · 乌尔纳姆法典" },
+      { year: -1754, label: "前1754 · 汉谟拉比法典" },
+      { year: -1300, label: "前1300 · 殷墟甲骨文" },
+      { year: -551,  label: "前551 · 孔子 / 新巴比伦" },
+      { year: -221,  label: "前221 · 秦统一六国" },
+      { year: 645,   label: "645年 · 大化改新 / 初唐" },
+      { year: 800,   label: "800年 · 巴格达智慧宫" },
+      { year: 1603,  label: "1603年 · 江户幕府" }
+    ];
+
+    const EPOCHS = [
+      {
+        id: "ep-neolithic",
+        start: -6000,
+        end: -4000,
+        label: "前6000 – 前4000",
+        name: "农耕定居与神庙初兴",
+        note: "两河灌溉农业与神庙中心萌芽，黄河长江流域进入彩陶时代"
+      },
+      {
+        id: "ep-uruk",
+        start: -4000,
+        end: -2900,
+        label: "前4000 – 前2900",
+        name: "城市革命与文字诞生",
+        note: "乌鲁克成为人类最早大城市，原始楔形文字问世；良渚古城兴起"
+      },
+      {
+        id: "ep-ed",
+        start: -2900,
+        end: -2334,
+        label: "前2900 – 前2334",
+        name: "苏美尔城邦争霸",
+        note: "《苏美尔文明》核心舞台：乌鲁克、乌尔、拉格什、基什争雄"
+      },
+      {
+        id: "ep-empire",
+        start: -2334,
+        end: -2004,
+        label: "前2334 – 前2004",
+        name: "首批帝国与苏美尔复兴",
+        note: "阿卡德帝国、古地亚与乌尔第三王朝；中国步入龙山古城与夏代前夜"
+      },
+      {
+        id: "ep-babylon",
+        start: -2004,
+        end: -1595,
+        label: "前2004 – 前1595",
+        name: "古巴比伦与二里头青铜",
+        note: "苏美尔退出政治舞台，汉谟拉比统一两河；夏代/二里头青铜礼器成熟"
+      },
+      {
+        id: "ep-late-bronze",
+        start: -1595,
+        end: -1000,
+        label: "前1595 – 前1000",
+        name: "青铜盛世与甲骨文",
+        note: "加喜特与亚述角逐近东；商朝殷墟甲骨文与青铜重器震撼问世"
+      },
+      {
+        id: "ep-axial",
+        start: -1000,
+        end: -221,
+        label: "前1000 – 前221",
+        name: "铁器帝国与轴心时代",
+        note: "新亚述、新巴比伦、波斯轮番称霸；中国春秋战国百家争鸣；日本进入弥生"
+      },
+      {
+        id: "ep-classical",
+        start: -221,
+        end: 589,
+        label: "前221 – 公元589",
+        name: "大一统帝国与东亚交流",
+        note: "秦汉魏晋联通丝路；两河入希腊化与安息萨珊；日本古坟王权兴起"
+      },
+      {
+        id: "ep-medieval",
+        start: 589,
+        end: 1368,
+        label: "公元589 – 1368",
+        name: "长安、巴格达与平安京",
+        note: "隋唐宋元、阿拔斯黄金时代与日本律令国家及武家政权确立"
+      },
+      {
+        id: "ep-early-modern",
+        start: 1368,
+        end: 1868,
+        label: "公元1368 – 1868",
+        name: "近世格局与幕藩体制",
+        note: "明清大帝国、奥斯曼统治两河、日本战国统一与江户和平"
+      },
+      {
+        id: "ep-modern",
+        start: 1868,
+        end: 2026,
+        label: "公元1868 – 至今",
+        name: "近代转型与当代世界",
+        note: "明治维新、近现代中国与伊拉克现代国家建立，苏美尔考古重见天日"
+      }
+    ];
+
+    const EVENTS = [
+      {
+        id: "meso-hassuna",
+        civ: "meso",
+        start: -6500,
+        end: -5300,
+        title: "哈苏纳 / 萨迈拉 / 哈拉夫文化",
+        shortYears: "约前6500 – 前5300",
+        summary: "两河流域北部率先进入成熟农耕村落阶段，出现彩陶、印章雏形与早期人工灌溉渠道。",
+        detail: "在苏美尔人尚未完全开发两河南部冲积平原之前，底格里斯河与幼发拉底河中上游已经孕育出哈苏纳、萨迈拉与哈拉夫等新石器彩陶文化。萨迈拉文化中已可见早期灌溉渠与规整泥砖建筑，为南部大规模水利定居奠定技术基础。",
+        tags: ["北部彩陶", "早期灌溉", "印章雏形"],
+        sumerKey: false
+      },
+      {
+        id: "meso-ubaid",
+        civ: "meso",
+        start: -5500,
+        end: -4000,
+        title: "欧贝德文化（埃利都神庙）",
+        shortYears: "约前5500 – 前4000",
+        summary: "人类首次系统开发两河南部冲积平原，埃利都建成层层叠筑的早期神庙，形成酋邦与灌溉社会。",
+        detail: "拱玉书《苏美尔文明》常以欧贝德时期作为两河南部文明的序幕。苏美尔传说中“王权自天而降”的第一座城市便是埃利都（Eridu）。考古发现其神庙在同一基址上反复重建十余次，标志着神庙经济与宗教凝聚力开始主导两河社会。",
+        bookNote: "《苏美尔文明》开篇背景：埃利都是苏美尔神话中智慧之神恩基（Enki）的圣城，也是南部湿地走向农耕定居的起点。",
+        tags: ["埃利都", "神庙雏形", "南部湿地开发"],
+        sumerKey: true
+      },
+      {
+        id: "meso-uruk",
+        civ: "meso",
+        start: -4000,
+        end: -3100,
+        title: "乌鲁克时期 · 城市革命与文字诞生",
+        shortYears: "约前4000 – 前3100",
+        summary: "乌鲁克成为人类史上首座数万人大城市；约前3200年为神庙记账而发明原始楔形文字与滚筒印章。",
+        detail: "乌鲁克（Uruk）在公元前4千纪中晚期经历爆发式扩张，出现纪念性建筑（白庙、伊安娜神庙区）、陶轮批量制陶与复杂社会分工。约公元前3200年，神庙书吏用芦苇笔在湿泥板上刻画象形账目（乌鲁克IV层泥板），人类正式迈入有文字记载的历史。",
+        bookNote: "《苏美尔文明》关键节点：楔形文字最初并非用来写史诗，而是神庙用来统计大麦、绵羊、啤酒配给的经济账本。",
+        tags: ["原始楔形文字", "乌鲁克大城", "滚筒印章", "神庙经济"],
+        sumerKey: true
+      },
+      {
+        id: "meso-jemdet",
+        civ: "meso",
+        start: -3100,
+        end: -2900,
+        title: "捷姆迭特·那色时期",
+        shortYears: "约前3100 – 前2900",
+        summary: "楔形文字由纯象形向表音与定符演进，苏美尔南部各城邦格局基本定型。",
+        detail: "承接乌鲁克晚期与早王朝之间的过渡阶段。泥板文书开始脱离纯粹账目，出现最早的词汇表（书吏教学雏形）与城市联盟印章，标志苏美尔城邦网络已经高度成熟。",
+        bookNote: "书吏传统与词汇表（Lexical Lists）的萌芽期，奠定了苏美尔文化高度系统化的知识传承。",
+        tags: ["文字表音化", "城邦成形", "词汇表"],
+        sumerKey: true
+      },
+      {
+        id: "meso-ed",
+        civ: "meso",
+        start: -2900,
+        end: -2334,
+        title: "早王朝时期（ED I–III）· 城邦争霸",
+        shortYears: "约前2900 – 前2334",
+        summary: "苏美尔城邦林立争雄：吉尔伽美什（前2700）、乌尔王陵（前2550）、拉格什-温马之战与乌鲁卡基那改革（前2350）。",
+        detail: "这是《苏美尔文明》着墨最丰的古典城邦时代。基什、乌鲁克、乌尔、拉格什、温马与宗教圣城尼普尔互相攻伐，世俗王权（卢加尔 Lugal / 恩西 Ensi）从神庙中独立。重要里程碑包括：乌鲁克王吉尔伽美什筑城、乌尔王陵奢华陪葬（金头盔、乌尔军旗）、《秃鹫碑》记载边界条约、拉格什王乌鲁卡基那颁布史上最早社会改革并首次写下“自由”（amargi）一词，以及末期卢加尔扎克西一度统一苏美尔。",
+        bookNote: "《苏美尔文明》核心章节：卢加尔与恩西的权力演变、城邦战争、《秃鹫碑》、乌尔王陵与“自由”（amargi）的诞生皆在此期。",
+        tags: ["吉尔伽美什", "乌尔王陵", "乌鲁卡基那改革", "秃鹫碑", "amargi"],
+        sumerKey: true
+      },
+      {
+        id: "meso-akkad",
+        civ: "meso",
+        start: -2334,
+        end: -2154,
+        title: "阿卡德帝国 · 萨尔贡大帝",
+        shortYears: "约前2334 – 前2154",
+        summary: "闪米特语系的阿卡德人萨尔贡击败卢加尔扎克西，建立人类首个跨城邦帝国，阿卡德语成为官方语言。",
+        detail: "阿卡德的萨尔贡（Sargon）打破苏美尔城邦分立传统，将版图从波斯湾推至地中海沿岸，实行常备军与委派总督制度，并任命女儿恩赫杜安娜（Enheduanna，人类史上第一位留名作者）为乌尔月神女祭司以融合苏美尔文化。其孙纳拉姆辛自称“四方之王”并首开君主神化先河。",
+        bookNote: "《苏美尔文明》重大转折：苏美尔城邦首次被统一帝国整合，苏美尔语与阿卡德语进入长期双语共生。",
+        tags: ["萨尔贡", "首个帝国", "恩赫杜安娜", "纳拉姆辛"],
+        sumerKey: true
+      },
+      {
+        id: "meso-gutian",
+        civ: "meso",
+        start: -2154,
+        end: -2112,
+        title: "古提人统治与拉格什古地亚",
+        shortYears: "约前2154 – 前2112",
+        summary: "扎格罗斯山区的古提人颠覆阿卡德；南部拉格什在古地亚治理下保持自治并掀起苏美尔文学雕塑高峰。",
+        detail: "古提人虽名义上控制两河，但统治松散。拉格什城邦统治者古地亚（Gudea）专心兴建宁吉尔苏神庙，留下大量精美的黑色闪长岩雕像与长篇苏美尔语《神庙赞美诗》泥筒。随后乌鲁克王乌图赫加尔起兵驱逐古提人。",
+        bookNote: "古地亚雕像与泥筒铭文是拱玉书讨论苏美尔文学与宗教艺术的经典范本。",
+        tags: ["古地亚雕像", "古提人", "乌图赫加尔"],
+        sumerKey: true
+      },
+      {
+        id: "meso-ur3",
+        civ: "meso",
+        start: -2112,
+        end: -2004,
+        title: "乌尔第三王朝 · 苏美尔文艺复兴",
+        shortYears: "约前2112 – 前2004",
+        summary: "苏美尔最后的辉煌！乌尔纳姆建国、颁布现存最早成文法典、建乌尔大塔庙；前2004年亡于埃兰。",
+        detail: "乌尔纳姆（Ur-Namma）与舒尔吉（Shulgi）建立高度集权的官僚帝国，留下超过十万件行政泥板。现存人类最早成文法典《乌尔纳姆法典》（比汉谟拉比早约350年）、标志性的乌尔大塔庙（Ziggurat）及系统化的书吏学校（埃杜巴 Edubba）皆盛于此期。前2004年埃兰人与阿摩利人夹击攻破乌尔，留下悲怆的《乌尔毁灭哀歌》，苏美尔政治史彻底落幕。",
+        bookNote: "《苏美尔文明》压轴高潮：乌尔纳姆法典、舒尔吉改革、埃杜巴书吏教育与《乌尔毁灭哀歌》标志着苏美尔文明的巅峰与谢幕。",
+        tags: ["乌尔纳姆法典", "乌尔大塔庙", "舒尔吉", "埃杜巴", "乌尔毁灭哀歌"],
+        sumerKey: true
+      },
+      {
+        id: "meso-isin-larsa",
+        civ: "meso",
+        start: -2004,
+        end: -1763,
+        title: "伊辛-拉尔萨时期",
+        shortYears: "约前2004 – 前1763",
+        summary: "阿摩利人陆续建国，伊辛与拉尔萨争霸两河南部；苏美尔语退出日常口语，但作为经典学术语言被书吏抄录保存。",
+        detail: "乌尔三世覆灭后，两河南部分裂为伊辛、拉尔萨、埃什努纳、马里等阿摩利王朝。伊辛王颁布苏美尔语的《李必特-伊什塔尔法典》。正是在这一时期和随后的古巴比伦书吏学校里，大量苏美尔神话、史诗与谚语被系统抄录定型，得以流传至今。",
+        bookNote: "我们今天读到的许多苏美尔文学泥板，其实是这一时期及古巴比伦的书吏学生作为“古文教材”抄写下来的。",
+        tags: ["阿摩利人", "苏美尔语经典化", "书吏抄本"],
+        sumerKey: true
+      },
+      {
+        id: "meso-old-babylon",
+        civ: "meso",
+        start: -1894,
+        end: -1595,
+        title: "古巴比伦王国 · 汉谟拉比",
+        shortYears: "约前1894 – 前1595",
+        summary: "汉谟拉比（前1792–前1750）统一两河中南部，颁布《汉谟拉比法典》，确立巴比伦与马尔杜克神的崇高地位。",
+        detail: "原本不起眼的小城巴比伦在汉谟拉比手中崛起，陆续吞并拉尔萨、马里与埃什努纳。刻于玄武岩石柱上的《汉谟拉比法典》融合了苏美尔与阿摩利法律传统；《吉尔伽美什史诗》的阿卡德语古巴比伦版本也在此时整合。前1595年赫梯人远征攻陷巴比伦，王朝终结。",
+        tags: ["汉谟拉比法典", "巴比伦崛起", "马尔杜克", "赫梯入侵"],
+        sumerKey: false
+      },
+      {
+        id: "meso-kassite",
+        civ: "meso",
+        start: -1595,
+        end: -1155,
+        title: "加喜特巴比伦与中亚述",
+        shortYears: "约前1595 – 前1155",
+        summary: "加喜特人平稳统治巴比伦近四百年，阿卡德语成为埃及、赫梯、米坦尼之间的国际外交语言（阿马尔纳时代）。",
+        detail: "加喜特王朝虽为外来族群，却忠实继承巴比伦宗教与楔形文字传统，与埃及新王国、赫梯、米坦尼及崛起中的中亚述构成青铜时代晚期“大国俱乐部”。前1200年前后地中海东岸爆发“青铜时代晚期崩溃”，两河也陷入动荡。",
+        tags: ["阿马尔纳外交", "国际通用阿卡德语", "中亚述崛起"],
+        sumerKey: false
+      },
+      {
+        id: "meso-neo-assyria",
+        civ: "meso",
+        start: -911,
+        end: -609,
+        title: "新亚述帝国 · 亚述巴尼拔图书馆",
+        shortYears: "约前911 – 前609",
+        summary: "铁器时代的军事霸主，一度横跨两河与埃及；末代雄主亚述巴尼拔在尼尼微建成大图书馆，抢救保存了苏美尔-巴比伦经典。",
+        detail: "新亚述以严密军制与铁制兵器称雄近东，迁都尼尼微。对现代人而言最珍贵的遗产是亚述巴尼拔图书馆出土的两万余块楔形文字泥板，包括最完整的十二块泥板《吉尔伽美什史诗》标准版与苏美尔-阿卡德双语词典。前612年尼尼微被新巴比伦与米底联军攻破。",
+        bookNote: "没有尼尼微的亚述巴尼拔图书馆，现代考古学界对苏美尔与巴比伦文献的破译与重构将损失大半。",
+        tags: ["尼尼微", "亚述巴尼拔图书馆", "吉尔伽美什标准版"],
+        sumerKey: true
+      },
+      {
+        id: "meso-neo-babylon",
+        civ: "meso",
+        start: -626,
+        end: -539,
+        title: "新巴比伦王国 · 尼布甲尼撒二世",
+        shortYears: "前626 – 前539",
+        summary: "迦勒底人重建辉煌的巴比伦城：青金石釉砖伊什塔尔门、埃特曼安吉塔庙（巴别塔原型）与“巴比伦之囚”。",
+        detail: "尼布甲尼撒二世大兴土木，将巴比伦打造为古代世界奇迹之城，并攻陷耶路撒冷（前586年）。末代国王那波尼德甚至热衷“考古”，发掘并考证千年前阿卡德与乌尔纳姆的神庙基石铭文。",
+        tags: ["伊什塔尔门", "巴别塔原型", "巴比伦之囚"],
+        sumerKey: false
+      },
+      {
+        id: "meso-persia-hellenic",
+        civ: "meso",
+        start: -539,
+        end: -141,
+        title: "波斯阿契美尼德与希腊化时期",
+        shortYears: "前539 – 前141",
+        summary: "居鲁士大帝和平入城，两河原生古代帝国时代落幕；亚历山大曾定巴比伦为都，楔形文字渐退至天文神庙。",
+        detail: "前539年波斯王居鲁士进入巴比伦（《居鲁士圆柱》），前331年亚历山大大帝击败波斯并于前323年病逝于巴比伦。塞琉古王朝时期，阿拉米语与希腊语成为主流，但巴比伦神庙祭司仍用楔形文字记录精确天文历法，已知最晚一块楔形文字泥板写于公元75年。",
+        tags: ["居鲁士圆柱", "亚历山大", "最晚楔形文字泥板"],
+        sumerKey: false
+      },
+      {
+        id: "meso-parthia-sassanid",
+        civ: "meso",
+        start: -141,
+        end: 651,
+        title: "安息（帕提亚）与萨珊波斯",
+        shortYears: "前141 – 公元651",
+        summary: "两河成为波斯帝国核心腹地，底格里斯河畔的泰西封（Ctesiphon）成为沟通罗马与丝绸之路的枢纽。",
+        detail: "安息帝国（中国史籍称“安息”）与萨珊波斯均以两河流域的泰西封为冬季王都，紧邻巴比伦故地。丝绸之路的商队经由这里将中国丝绸与罗马玻璃、银币互通有无，也是景教（东方教会）在两河蓬勃发展的时期。",
+        tags: ["泰西封", "丝路中枢", "萨珊波斯"],
+        sumerKey: false
+      },
+      {
+        id: "meso-abbasid",
+        civ: "meso",
+        start: 750,
+        end: 1258,
+        title: "阿拔斯王朝 · 巴格达黄金时代",
+        shortYears: "公元750 – 1258",
+        summary: "762年在底格里斯河畔建圆形城巴格达，“智慧宫”百年翻译运动融合希腊、波斯与印度学术；1258年亡于蒙古。",
+        detail: "伊斯兰黄金时代的中心再次落回两河流域。巴格达迅速成长为与唐代长安并肩的世界超级都市，花剌子密（代数学之父）等学者云集智慧宫；造纸术经中亚传入巴格达，极大推动了书籍与科学传播。1258年蒙古旭烈兀西征攻陷巴格达。",
+        tags: ["巴格达建城", "智慧宫", "百年翻译运动"],
+        sumerKey: false
+      },
+      {
+        id: "meso-ottoman",
+        civ: "meso",
+        start: 1534,
+        end: 1918,
+        title: "奥斯曼帝国统治时期",
+        shortYears: "公元1534 – 1918",
+        summary: "两河三省（巴格达、摩苏尔、巴士拉）纳入奥斯曼版图；19世纪欧洲考古队陆续发掘尼尼微、乌鲁克与乌尔。",
+        detail: "苏莱曼大帝占领巴格达后，两河长期作为奥斯曼帝国东部行省。19世纪中叶起，随着贝希斯敦铭文破译楔形文字，奥斯曼治下的两河土丘迎来现代亚述学考古热潮，沉睡数千年的苏美尔文明重新回到人类视野。",
+        tags: ["奥斯曼行省", "楔形文字破译", "亚述学诞生"],
+        sumerKey: false
+      },
+      {
+        id: "meso-modern-iraq",
+        civ: "meso",
+        start: 1921,
+        end: 2026,
+        title: "现代伊拉克与苏美尔考古",
+        shortYears: "公元1921 – 至今",
+        summary: "1921年建伊拉克王国、1932年独立、1958年建共和国；伍莱发掘乌尔王陵（1922–1934），现代楔形文字研究日臻成熟。",
+        detail: "英国考古学家伦纳德·伍莱在1920年代发掘乌尔王陵与大塔庙，轰动世界；伊拉克国家博物馆珍藏海量苏美尔与巴比伦瑰宝。当代中国亚述学者（如拱玉书等）直接释读泥板文献，将苏美尔历史系统引入中文世界。",
+        tags: ["伊拉克独立", "乌尔王陵发掘", "当代亚述学"],
+        sumerKey: false
+      },
+
+      {
+        id: "china-early-neo",
+        civ: "china",
+        start: -7000,
+        end: -5000,
+        title: "裴李岗 / 贾湖与河姆渡早期农耕",
+        shortYears: "约前7000 – 前5000",
+        summary: "黄河流域驯化粟黍（贾湖骨笛、刻画符号），长江下游河姆渡发展成熟稻作农业与干栏式建筑。",
+        detail: "中国南北两大农业体系几乎与西亚同时起步：北方以粟、黍旱作农业为主，南方长江流域则以水稻栽培为核心。河南舞阳贾湖遗址出土的七音孔骨笛与龟甲契刻，展现了极早期的礼乐与符号萌芽。",
+        tags: ["贾湖骨笛", "河姆渡稻作", "南北农业起源"],
+        sumerKey: false
+      },
+      {
+        id: "china-yangshao",
+        civ: "china",
+        start: -5000,
+        end: -3000,
+        title: "仰韶文化（半坡、庙底沟）",
+        shortYears: "约前5000 – 前3000",
+        summary: "黄河中游定居彩陶文化大繁荣，恰好与两河的欧贝德和乌鲁克时期平行。",
+        detail: "仰韶文化延续两千年，以西安半坡、河南庙底沟等遗址为代表，彩陶花瓣纹辐射大半个中国。此时两河已经出现乌鲁克大城与原始楔形文字，而中原尚处于大型聚落与彩陶礼俗阶段。",
+        tags: ["半坡遗址", "庙底沟彩陶", "中原聚落"],
+        sumerKey: false
+      },
+      {
+        id: "china-liangzhu",
+        civ: "china",
+        start: -3300,
+        end: -2300,
+        title: "良渚文化与红山文化",
+        shortYears: "约前3300 – 前2300",
+        summary: "长江下游良渚建成宏大古城与外围水利系统，形成高度发达的玉琮神权礼制，与苏美尔早王朝同期。",
+        detail: "良渚古城（浙江杭州）拥有莫角山宫殿区、11条水坝组成的早期大型水利工程，以及工艺惊人的神人兽面纹玉琮。它与苏美尔早王朝城邦几乎处于同一千年，展现了东亚早期区域国家的独特玉礼形态。",
+        tags: ["良渚古城", "玉琮神权", "大型水利工程"],
+        sumerKey: false
+      },
+      {
+        id: "china-longshan",
+        civ: "china",
+        start: -2500,
+        end: -1900,
+        title: "龙山时代（陶寺、石峁）",
+        shortYears: "约前2500 – 前1900",
+        summary: "“满天星斗”的邦国城邑时代：山西陶寺观象台与朱书陶文、陕北石峁石城、山东黑陶，与阿卡德和乌尔三世平行。",
+        detail: "龙山时代见证了城墙林立、社会急剧分化与早期铜器出现。陶寺遗址出土了古观象台与扁壶朱书文字，石峁遗址筑起庞大的石砌皇城台。此时两河正经历萨尔贡的阿卡德帝国与乌尔第三王朝的盛衰。",
+        tags: ["陶寺观象台", "石峁石城", "邦国林立"],
+        sumerKey: false
+      },
+      {
+        id: "china-xia",
+        civ: "china",
+        start: -2070,
+        end: -1600,
+        title: "夏代 / 二里头文化",
+        shortYears: "约前2070 – 前1600",
+        summary: "中原广域王权国家成形：二里头宫城网格、绿松石龙形器与最早成组青铜礼器，与古巴比伦汉谟拉比同期。",
+        detail: "河南偃师二里头遗址展现了规划严整的“井”字形道路、中轴线宫殿、官营青铜作坊（青铜爵、鼎）与绿松石礼器，奠定了此后三千年中国礼乐王朝的都城与制度基因。当乌尔第三王朝在两河灭亡时，二里头文化正蓄势崛起。",
+        tags: ["二里头宫城", "青铜礼器", "绿松石龙"],
+        sumerKey: false
+      },
+      {
+        id: "china-shang",
+        civ: "china",
+        start: -1600,
+        end: -1046,
+        title: "商朝（二里冈至殷墟）· 甲骨文",
+        shortYears: "约前1600 – 前1046",
+        summary: "青铜冶铸登峰造极（后母戊鼎、三星堆同期辉映）；约前1300年盘庚迁殷后留下成熟文字体系甲骨文。",
+        detail: "商代以宗教占卜与青铜礼器维系统治。河南安阳殷墟出土逾十五万片甲骨，是中国迄今所见最早的成熟汉字系统，与公元前3200年的苏美尔原始楔形文字相比晚了约1900年，但一脉相承至今未曾中断。",
+        tags: ["殷墟甲骨文", "后母戊鼎", "三星堆同期"],
+        sumerKey: false
+      },
+      {
+        id: "china-wzhou",
+        civ: "china",
+        start: -1046,
+        end: -771,
+        title: "西周 · 礼乐与分封",
+        shortYears: "前1046 – 前771",
+        summary: "武王克商，周公制礼作乐，确立宗法分封制与“天命靡常”的政治伦理，长篇青铜铭文盛行。",
+        detail: "西周用伦理化的“德”与“礼乐”取代商代的鬼神威慑，以分封诸侯扩展华夏文化版图。何尊铭文出现最早的“宅兹中国”四字。前771年犬戎破镐京，周室东迁。",
+        tags: ["分封宗法", "周公制礼", "宅兹中国"],
+        sumerKey: false
+      },
+      {
+        id: "china-spring-warring",
+        civ: "china",
+        start: -770,
+        end: -221,
+        title: "春秋战国 · 百家争鸣",
+        shortYears: "前770 – 前221",
+        summary: "铁器牛耕普及、礼崩乐坏与思想大爆发（儒、道、墨、法、兵），各国变法图强；与新亚述、新巴比伦、波斯同期。",
+        detail: "中国历史的轴心时代。孔子、老子、墨子、孟子、庄子、韩非子、孙子奠定了中华哲学与制度思想底色；商鞅变法开启郡县官僚与军功爵制，最终由秦国完成统一。",
+        tags: ["百家争鸣", "铁器牛耕", "商鞅变法"],
+        sumerKey: false
+      },
+      {
+        id: "china-qinhan",
+        civ: "china",
+        start: -221,
+        end: 220,
+        title: "秦汉大一统与丝绸之路",
+        shortYears: "前221 – 公元220",
+        summary: "秦始皇书同文、车同轨、设郡县；汉武帝通西域开辟丝绸之路，蔡伦改进造纸术；公元57年赐“汉委奴国王”金印。",
+        detail: "秦汉奠定了中央集权帝国体制与华夏认同。张骞凿空西域，甘英出使大秦一度抵达波斯湾（两河南端），东亚与两河及地中海世界首次建立间接官方联系；同时汉光武帝赐印日本九州倭奴国。",
+        tags: ["中央集权", "丝绸之路", "造纸术", "汉委奴国王金印"],
+        sumerKey: false
+      },
+      {
+        id: "china-weijin",
+        civ: "china",
+        start: 220,
+        end: 589,
+        title: "魏晋南北朝",
+        shortYears: "公元220 – 589",
+        summary: "政权分立与大范围民族融合；佛教全面东传、云冈龙门石窟开凿，书法、玄学与山水文学大放异彩。",
+        detail: "三国鼎立、两晋南渡、南北朝对峙近四百年。江南经济获得大开发，北方游牧民族与汉族深度融合，文化艺术（王羲之、陶渊明、祖冲之）却呈现惊人创造力。",
+        tags: ["民族融合", "佛教东传", "江南开发"],
+        sumerKey: false
+      },
+      {
+        id: "china-suitang",
+        civ: "china",
+        start: 581,
+        end: 907,
+        title: "隋唐盛世 · 长安与遣唐使",
+        shortYears: "公元581 – 907",
+        summary: "开凿大运河、创立科举与三省六部制；长安成为东亚与丝路国际都会，吸引日本遣唐使与波斯及大食商旅。",
+        detail: "唐代与两河流域的阿拔斯王朝巴格达同处鼎盛期，长安西市胡商云集，景教与祆教流传中土；日本先后派出十余批遣唐使全面吸收唐制，塑造了东亚汉字文化圈。",
+        tags: ["科举制", "长安国际都会", "遣唐使", "唐诗"],
+        sumerKey: false
+      },
+      {
+        id: "china-songyuan",
+        civ: "china",
+        start: 960,
+        end: 1368,
+        title: "宋元时期（含五代辽金）",
+        shortYears: "公元960 – 1368",
+        summary: "宋代商品经济、活字印刷、指南针与理学繁盛；元朝打通欧亚大陆交通，同时蒙古铁骑也攻陷巴格达并两度渡海征日。",
+        detail: "两宋市民社会与科技文化达到高峰（交子纸币、海上丝路）；13世纪蒙古帝国横跨欧亚，一方面终结了巴格达阿拔斯王朝，另一方面建立元朝并引发日本的“元寇袭来”。",
+        tags: ["市民经济", "三大发明", "欧亚驿路"],
+        sumerKey: false
+      },
+      {
+        id: "china-mingqing",
+        civ: "china",
+        start: 1368,
+        end: 1912,
+        title: "明清帝国",
+        shortYears: "公元1368 – 1912",
+        summary: "郑和下西洋、白银全球贸易、康乾版图定型；1840年鸦片战争后步入近代变局与救亡图存。",
+        detail: "明清两代人口突破四亿，手工业与白银货币化深度卷入全球大航海贸易，同时与日本展开勘合贸易与长崎通商。19世纪中叶起遭遇西方工业列强冲击，开启洋务运动、维新变法与辛亥革命。",
+        tags: ["郑和下西洋", "白银贸易", "近代转型"],
+        sumerKey: false
+      },
+      {
+        id: "china-modern",
+        civ: "china",
+        start: 1912,
+        end: 2026,
+        title: "近现代中国",
+        shortYears: "公元1912 – 至今",
+        summary: "1912年中华民国建立、1949年中华人民共和国成立、1978年改革开放与现代工业及科技崛起。",
+        detail: "历经五四新文化运动、抗日战争与社会重构，中国在20世纪下半叶至21世纪完成工业化与现代化跃升，成为当今世界主要经济与科技大国。",
+        tags: ["民国建立", "新中国", "改革开放"],
+        sumerKey: false
+      },
+
+      {
+        id: "japan-jomon-early",
+        civ: "japan",
+        start: -6000,
+        end: -3000,
+        title: "绳文时代（前期至中期）",
+        shortYears: "约前14000 – 前3000",
+        summary: "以绳纹陶器、贝冢、竖穴住居与火炎土器著称的长期定居狩猎采集文化；青森三内丸山遗址繁荣。",
+        detail: "日本列岛的绳文时代总长达万年以上（草创期始于约前14000年），属于罕见的“非农耕高度定居社会”。当两河流域建成乌鲁克大城、发明楔形文字时，日本正值绳文前期至中期，烧制造型极具张力的火焰式陶器并形成大型聚落。",
+        tags: ["绳纹陶器", "三内丸山遗址", "定居狩猎采集"],
+        sumerKey: false
+      },
+      {
+        id: "japan-jomon-late",
+        civ: "japan",
+        start: -3000,
+        end: -300,
+        title: "绳文时代（中后期至晚期）",
+        shortYears: "约前3000 – 前300",
+        summary: "遮光器土偶与环状列石祭祀兴盛；整个苏美尔城邦、古巴比伦与商周时代，日本列岛均处于绳文文化延续之中。",
+        detail: "绳文后期至晚期气候趋冷，聚落向沿海集中，宗教仪礼高度发展（土偶、拔齿习俗、漆器工艺）。注意：日本学界近年碳14测年将九州北部最早弥生稻作上推至约前10至前8世纪，但列岛主体全面过渡至弥生约在前3世纪前后。",
+        tags: ["土偶祭祀", "漆器工艺", "跨越苏美尔与商周"],
+        sumerKey: false
+      },
+      {
+        id: "japan-yayoi",
+        civ: "japan",
+        start: -300,
+        end: 250,
+        title: "弥生时代 · 水稻、青铜与铁器",
+        shortYears: "约前300 – 公元250",
+        summary: "水稻农耕、青铜器与铁器经大陆同步传入；出现吉野里环濠聚落、公元57年汉赐金印与邪马台国卑弥呼。",
+        detail: "与两河及中国先青铜后铁器的漫长演进不同，日本在弥生时代几乎同时接收了水田稻作、青铜（铜铎、铜剑）与铁器技术。中国史书开始记载“倭”：公元57年东汉赐“汉委奴国王”金印，3世纪《三国志·魏书》记载邪马台国女王卑弥呼。",
+        tags: ["水稻农耕", "青铜铁器同步传入", "卑弥呼", "吉野里遗址"],
+        sumerKey: false
+      },
+      {
+        id: "japan-kofun",
+        civ: "japan",
+        start: 250,
+        end: 538,
+        title: "古坟时代 · 大和王权",
+        shortYears: "约公元250 – 538",
+        summary: "列岛各地兴建巨型前方后圆坟（如大仙陵古坟），近畿大和政权逐步整合列岛，汉字与百济学术开始传入。",
+        detail: "古坟象征着强有力的区域首长与王权联合体。5世纪“倭五王”频繁向中国南朝宋遣使求封；渡来人带来了汉字、儒学、丝织、须惠器与马匹驯养技术。",
+        tags: ["前方后圆坟", "大和王权", "汉字传入"],
+        sumerKey: false
+      },
+      {
+        id: "japan-asuka",
+        civ: "japan",
+        start: 538,
+        end: 710,
+        title: "飞鸟时代 · 大化改新",
+        shortYears: "公元538 – 710",
+        summary: "佛教公传，圣德太子颁《十七条宪法》、派遣隋使；645年大化改新与701年《大宝律令》确立中央集权律令国家。",
+        detail: "面对隋唐大一统的外部冲击，日本以惊人的学习速度完成国家制度转型，正式使用“日本”国号与“天皇”称号，修建法隆寺（现存最古木构建筑），为奈良与平安文明铺路。",
+        tags: ["圣德太子", "遣隋使", "大化改新", "大宝律令"],
+        sumerKey: false
+      },
+      {
+        id: "japan-nara",
+        civ: "japan",
+        start: 710,
+        end: 794,
+        title: "奈良时代 · 平城京与正仓院",
+        shortYears: "公元710 – 794",
+        summary: "仿长安营建平城京，编纂《古事记》《日本书纪》《万叶集》；东大寺正仓院至今珍藏来自波斯与两河传统的琉璃碗与琵琶。",
+        detail: "天平文化极盛，遣唐使与鉴真东渡将盛唐佛学、建筑与工艺带入日本。尤为奇妙的是，奈良正仓院保存着沿着丝绸之路东传的白琉璃碗（萨珊波斯切子玻璃工艺），成为日本与两河及西亚古代物质文明跨越万里的实证。",
+        tags: ["平城京", "正仓院西亚琉璃", "古事记", "万叶集"],
+        sumerKey: false
+      },
+      {
+        id: "japan-heian",
+        civ: "japan",
+        start: 794,
+        end: 1185,
+        title: "平安时代 · 假名与国风文化",
+        shortYears: "公元794 – 1185",
+        summary: "迁都平安京（京都），停止遣唐使后孕育平假名、片假名与《源氏物语》《枕草子》；后期武士阶层崛起。",
+        detail: "平安时代绵延近四百年，藤原氏摄关政治主宰朝堂，贵族美学（物哀）达到极致。地方庄园制催生源氏与平氏两大武士集团，源平合战终结了公卿主导的古代王朝时代。",
+        tags: ["平安京", "假名文字", "源氏物语", "武士崛起"],
+        sumerKey: false
+      },
+      {
+        id: "japan-kamakura",
+        civ: "japan",
+        start: 1185,
+        end: 1333,
+        title: "镰仓时代 · 武家政权确立",
+        shortYears: "公元1185 – 1333",
+        summary: "源赖朝开创镰仓幕府，政治中心东移关东；禅宗与净土宗普及，两次抵御元军渡海（文永、弘安之役）。",
+        detail: "日本正式进入长达近七百年的武家政治时代。北条氏以执权身份辅政并颁布《御成败式目》；1274年与1281年元朝与高丽联军两度征日，成为影响东亚格局的重大战事。",
+        tags: ["镰仓幕府", "禅宗传入", "元寇袭来"],
+        sumerKey: false
+      },
+      {
+        id: "japan-muromachi",
+        civ: "japan",
+        start: 1336,
+        end: 1573,
+        title: "室町与战国时代",
+        shortYears: "公元1336 – 1573",
+        summary: "足利幕府开启日明勘合贸易，能乐、茶道、枯山水成形；1467年应仁之乱后群雄割据，铁炮（火绳枪）传入。",
+        detail: "文化上（金阁寺北山文化、银阁寺东山文化）奠定了今日人们熟知的日本传统美学基础；政治上则从幕府衰微演变为波澜壮阔的战国群雄时代。",
+        tags: ["勘合贸易", "枯山水与茶道", "战国群雄", "铁炮传入"],
+        sumerKey: false
+      },
+      {
+        id: "japan-azuchi",
+        civ: "japan",
+        start: 1573,
+        end: 1603,
+        title: "安土桃山时代",
+        shortYears: "公元1573 – 1603",
+        summary: "织田信长打破旧秩序，丰臣秀吉完成全国统一、推行太阁检地与刀狩令；关原之战决定天下归属。",
+        detail: "短短三十年间日本从战乱走向统一，城郭建筑与狩野派障壁画呈现宏大华丽的桃山气魄；丰臣秀吉出兵朝鲜（万历朝鲜之役）直接牵动中朝政局。",
+        tags: ["织田信长", "丰臣秀吉", "关原之战"],
+        sumerKey: false
+      },
+      {
+        id: "japan-edo",
+        civ: "japan",
+        start: 1603,
+        end: 1868,
+        title: "江户时代 · 德川幕府",
+        shortYears: "公元1603 – 1868",
+        summary: "德川家康开府江户，260余年和平孕育町人文化、浮世绘、歌舞伎与寺子屋高识字率；1853年黑船来航促成开国。",
+        detail: "幕藩体制与参勤交代维系了长期稳定，江户（今东京）跃升为百万人口大都市；锁国期间仍经长崎出岛吸收荷兰“兰学”，为明治维新蓄积了教育与组织基础。",
+        tags: ["幕藩体制", "浮世绘与町人文化", "兰学", "黑船来航"],
+        sumerKey: false
+      },
+      {
+        id: "japan-modern",
+        civ: "japan",
+        start: 1868,
+        end: 2026,
+        title: "明治至令和（近现代日本）",
+        shortYears: "公元1868 – 至今",
+        summary: "明治维新开启亚洲最早工业化；历经大正、昭和战乱与战后经济奇迹，进入平成与令和的现代社会。",
+        detail: "1868年明治维新废藩置县、富国强兵，迅速完成近代化；二战后在和平宪法框架下实现高速经济增长，成为全球领先的制造、科技与流行文化大国。",
+        tags: ["明治维新", "战后奇迹", "平成与令和"],
+        sumerKey: false
+      }
+    ];
+
+    const SLIDER_STOPS = [
+      { pos: 0,    year: -5500 },
+      { pos: 180,  year: -3500 },
+      { pos: 420,  year: -2100 },
+      { pos: 600,  year: -1000 },
+      { pos: 740,  year: 1 },
+      { pos: 870,  year: 1000 },
+      { pos: 1000, year: 2026 }
+    ];
+
+    function sliderPosToYear(pos) {
+      const p = Number(pos);
+      for (let i = 0; i < SLIDER_STOPS.length - 1; i++) {
+        const a = SLIDER_STOPS[i];
+        const b = SLIDER_STOPS[i + 1];
+        if (p >= a.pos && p <= b.pos) {
+          const t = (p - a.pos) / (b.pos - a.pos);
+          const y = Math.round(a.year + t * (b.year - a.year));
+          return y === 0 ? 1 : y;
+        }
+      }
+      return 2026;
+    }
+
+    function yearToSliderPos(year) {
+      const y = Math.max(-5500, Math.min(2026, year));
+      for (let i = 0; i < SLIDER_STOPS.length - 1; i++) {
+        const a = SLIDER_STOPS[i];
+        const b = SLIDER_STOPS[i + 1];
+        if (y >= a.year && y <= b.year) {
+          const t = (y - a.year) / (b.year - a.year);
+          return Math.round(a.pos + t * (b.pos - a.pos));
+        }
+      }
+      return 1000;
+    }
+
+    function formatYear(y) {
+      if (y < 0) return `公元前 ${Math.abs(y)} 年`;
+      return `公元 ${y} 年`;
+    }
+
+    function formatYearShort(y) {
+      if (y < 0) return `前${Math.abs(y)}`;
+      return `${y}`;
+    }
+
+    function durationText(start, end) {
+      const span = Math.abs(end - start);
+      if (span >= 1000) return `延续约 ${(span / 1000).toFixed(1)} 千年`;
+      return `延续约 ${span} 年`;
+    }
+
+    const state = {
+      selectedYear: -2100,
+      range: "all",
+      search: "",
+      mode: "matrix",
+      zoom: 0.38,
+      visibleCivs: { meso: true, china: true, japan: true },
+      insightsOpen: true,
+      highlightedEpochId: null
+    };
+
+    const RANGE_BOUNDS = {
+      all:      { start: -6000, end: 2026 },
+      sumer:    { start: -5500, end: -1595 },
+      bronze:   { start: -1600, end: -200 },
+      imperial: { start: -221,  end: 1900 },
+      modern:   { start: 1850,  end: 2026 }
+    };
+
+    const yearSlider = document.getElementById("yearSlider");
+    const sliceYearDisplay = document.getElementById("sliceYearDisplay");
+    const sliceAgo = document.getElementById("sliceAgo");
+    const sliceVsCuneiform = document.getElementById("sliceVsCuneiform");
+    const anchorChipsEl = document.getElementById("anchorChips");
+    const sliceGridEl = document.getElementById("sliceGrid");
+    const epochListEl = document.getElementById("epochList");
+    const matrixViewEl = document.getElementById("matrixView");
+    const linearViewEl = document.getElementById("linearView");
+    const linearCanvasEl = document.getElementById("linearCanvas");
+    const searchInput = document.getElementById("searchInput");
+    const searchClear = document.getElementById("searchClear");
+    const detailModal = document.getElementById("detailModal");
+    const modalBody = document.getElementById("modalBody");
+
+    function findActiveEventForYear(civ, year) {
+      const matches = EVENTS.filter(e => e.civ === civ && year >= e.start && year <= e.end);
+      if (matches.length === 0) return null;
+      matches.sort((a, b) => (a.end - a.start) - (b.end - b.start));
+      return matches[0];
+    }
+
+    function renderAnchors() {
+      anchorChipsEl.innerHTML = ANCHORS.map(a => {
+        const isActive = Math.abs(state.selectedYear - a.year) <= 15;
+        return `<button type="button" class="anchor-chip ${isActive ? "active" : ""}" data-year="${a.year}">${a.label}</button>`;
+      }).join("");
+    }
+
+    function renderSlicer() {
+      const y = state.selectedYear;
+      sliceYearDisplay.textContent = formatYear(y);
+
+      const ago = CURRENT_YEAR - y - (y < 0 ? 1 : 0);
+      sliceAgo.textContent = `距今约 ${ago.toLocaleString("zh-CN")} 年`;
+
+      const diffCuneiform = y - (-3200);
+      if (diffCuneiform < 0) {
+        sliceVsCuneiform.textContent = `早于楔形文字 ${Math.abs(diffCuneiform)} 年`;
+      } else if (diffCuneiform === 0) {
+        sliceVsCuneiform.textContent = `乌鲁克原始楔形文字诞生元年`;
+      } else {
+        sliceVsCuneiform.textContent = `楔形文字诞生后 +${diffCuneiform} 年`;
+      }
+
+      yearSlider.value = yearToSliderPos(y);
+      renderAnchors();
+
+      const civs = ["meso", "china", "japan"];
+      sliceGridEl.innerHTML = civs.map(civ => {
+        const ev = findActiveEventForYear(civ, y);
+        if (!ev) {
+          return `
+            <div class="slice-box ${civ}">
+              <div class="slice-box-head"><span>${CIV_META[civ].name}</span><span>-</span></div>
+              <div class="slice-box-title">过渡期 / 史料空白</div>
+              <p class="slice-box-desc">该时间点处于两段主要政权更迭之间，可微调滑块查看前后时期。</p>
+            </div>`;
+        }
+        return `
+          <div class="slice-box ${civ}" data-event-id="${ev.id}" role="button" tabindex="0">
+            <div class="slice-box-head">
+              <span>${CIV_META[civ].name}</span>
+              <span style="font-family:var(--font-mono); font-weight:600;">${ev.shortYears}</span>
+            </div>
+            <div class="slice-box-title">${ev.title}</div>
+            <p class="slice-box-desc">${ev.summary}</p>
+          </div>`;
+      }).join("");
+
+      if (state.mode === "linear") {
+        updateLinearCursor();
+      }
+    }
+
+    function matchesSearch(ev, query) {
+      if (!query) return true;
+      const q = query.trim().toLowerCase();
+      const hay = [
+        ev.title,
+        ev.shortYears,
+        ev.summary,
+        ev.detail,
+        ev.bookNote || "",
+        ...(ev.tags || [])
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    }
+
+    function getFilteredEpochs() {
+      const bounds = RANGE_BOUNDS[state.range];
+      return EPOCHS.filter(ep => ep.end > bounds.start && ep.start < bounds.end);
+    }
+
+    function getEventsInEpoch(ep, civ) {
+      return EVENTS.filter(ev => {
+        if (ev.civ !== civ) return false;
+        const overlapStart = Math.max(ev.start, ep.start);
+        const overlapEnd = Math.min(ev.end, ep.end);
+        const overlap = overlapEnd - overlapStart;
+        if (overlap <= 0) return false;
+        const evLen = Math.max(1, ev.end - ev.start);
+        const epLen = Math.max(1, ep.end - ep.start);
+        return (ev.start >= ep.start && ev.start < ep.end) ||
+               (overlap / epLen >= 0.28) ||
+               (overlap / evLen >= 0.35);
+      });
+    }
+
+    function renderMatrix() {
+      const epochs = getFilteredEpochs();
+      const q = state.search.trim();
+      let totalVisibleCards = 0;
+
+      const html = epochs.map(ep => {
+        const colsHtml = ["meso", "china", "japan"].map(civ => {
+          const items = getEventsInEpoch(ep, civ);
+          const filteredItems = q ? items.filter(ev => matchesSearch(ev, q)) : items;
+          totalVisibleCards += filteredItems.length;
+
+          const hiddenAttr = state.visibleCivs[civ] ? "false" : "true";
+
+          if (filteredItems.length === 0) {
+            if (q) {
+              return `<div class="civ-col ${civ}" data-civ-label="${CIV_META[civ].name}" data-hidden="${hiddenAttr}"></div>`;
+            }
+            return `
+              <div class="civ-col ${civ}" data-civ-label="${CIV_META[civ].name}" data-hidden="${hiddenAttr}">
+                <div class="empty-col-note">此阶段主要承续前一时期文化传统</div>
+              </div>`;
+          }
+
+          const cards = filteredItems.map(ev => {
+            const keyClass = ev.sumerKey ? "sumer-key" : "";
+            const badge = ev.sumerKey ? `<span class="era-badge">《苏美尔文明》精读</span>` : "";
+            const tagsHtml = (ev.tags || []).slice(0, 3).map(t => `<span class="tag">${t}</span>`).join("");
+            return `
+              <article class="era-card ${civ} ${keyClass}" data-event-id="${ev.id}" role="button" tabindex="0">
+                <div class="era-card-top">
+                  <span class="era-years">${ev.shortYears}</span>
+                  ${badge}
+                </div>
+                <h3 class="era-title">${ev.title}</h3>
+                <p class="era-summary">${ev.summary}</p>
+                <div class="era-tags">${tagsHtml}</div>
+              </article>`;
+          }).join("");
+
+          return `<div class="civ-col ${civ}" data-civ-label="${CIV_META[civ].name}" data-hidden="${hiddenAttr}">${cards}</div>`;
+        }).join("");
+
+        if (q) {
+          const anyMatch = ["meso", "china", "japan"].some(civ =>
+            getEventsInEpoch(ep, civ).some(ev => matchesSearch(ev, q))
+          );
+          if (!anyMatch) return "";
+        }
+
+        const isHl = state.highlightedEpochId === ep.id ? "highlighted" : "";
+        return `
+          <div class="epoch-row ${isHl}" id="${ep.id}">
+            <div class="epoch-rail">
+              <div class="epoch-span">${ep.label}</div>
+              <div class="epoch-name">${ep.name}</div>
+              <div class="epoch-note">${ep.note}</div>
+            </div>
+            ${colsHtml}
+          </div>`;
+      }).join("");
+
+      if (!html.trim() || totalVisibleCards === 0) {
+        epochListEl.innerHTML = `
+          <div class="empty-state">
+            未找到包含「<strong>${escapeHtml(q)}</strong>」的历史词条，试试搜索“楔形文字”“乌尔”“良渚”“汉谟拉比”或“弥生”。
+          </div>`;
+      } else {
+        epochListEl.innerHTML = html;
+      }
+    }
+
+    function renderLinear() {
+      const bounds = RANGE_BOUNDS[state.range];
+      const minYear = bounds.start;
+      const maxYear = bounds.end;
+      const totalYears = maxYear - minYear;
+      const pxPerYear = state.zoom;
+      const height = Math.max(520, Math.round(totalYears * pxPerYear));
+      const q = state.search.trim();
+
+      const yToPx = y => Math.round((Math.max(minYear, Math.min(maxYear, y)) - minYear) * pxPerYear);
+
+      const step = totalYears > 4000 ? 500 : (totalYears > 1500 ? 250 : 100);
+      const firstTick = Math.ceil(minYear / step) * step;
+      let ticksHtml = "";
+      let linesHtml = "";
+      for (let y = firstTick; y <= maxYear; y += step) {
+        const top = yToPx(y);
+        const isMajor = (y % 1000 === 0 || y === 0);
+        const label = y === 0 ? "公元元年" : formatYearShort(y);
+        ticksHtml += `<div class="axis-tick" style="top:${top}px; ${isMajor ? "font-weight:700; color:var(--ink);" : ""}">${label}</div>`;
+        linesHtml += `<div class="axis-gridline ${isMajor ? "major" : ""}" style="top:${top}px;"></div>`;
+      }
+
+      const lanesHtml = ["meso", "china", "japan"].map(civ => {
+        const items = EVENTS.filter(ev => ev.civ === civ && ev.end > minYear && ev.start < maxYear);
+        const bars = items.map(ev => {
+          const top = yToPx(ev.start);
+          const bottom = yToPx(ev.end);
+          const h = Math.max(22, bottom - top - 2);
+          const dimmed = q && !matchesSearch(ev, q) ? "opacity:0.22;" : "";
+          const showSub = h >= 36;
+          return `
+            <div class="linear-bar ${civ}" data-event-id="${ev.id}" style="top:${top}px; height:${h}px; ${dimmed}" title="${ev.title}（${ev.shortYears}）">
+              <div class="linear-bar-title">${ev.title}</div>
+              ${showSub ? `<div class="linear-bar-sub">${ev.shortYears}</div>` : ""}
+            </div>`;
+        }).join("");
+        return `<div class="linear-lane" style="height:${height}px;">${bars}</div>`;
+      }).join("");
+
+      linearCanvasEl.style.height = `${height}px`;
+      linearCanvasEl.innerHTML = `
+        ${linesHtml}
+        <div class="linear-axis" style="height:${height}px;">${ticksHtml}</div>
+        ${lanesHtml}
+        <div class="linear-cursor-line" id="linearCursorLine"><span class="linear-cursor-badge" id="linearCursorBadge"></span></div>
+      `;
+      updateLinearCursor();
+    }
+
+    function updateLinearCursor() {
+      const cursorLine = document.getElementById("linearCursorLine");
+      const cursorBadge = document.getElementById("linearCursorBadge");
+      if (!cursorLine || !cursorBadge) return;
+      const bounds = RANGE_BOUNDS[state.range];
+      if (state.selectedYear < bounds.start || state.selectedYear > bounds.end) {
+        cursorLine.style.display = "none";
+        return;
+      }
+      cursorLine.style.display = "block";
+      const top = Math.round((state.selectedYear - bounds.start) * state.zoom);
+      cursorLine.style.top = `${top}px`;
+      cursorBadge.textContent = formatYearShort(state.selectedYear);
+    }
+
+    function openDetailModal(eventId) {
+      const ev = EVENTS.find(e => e.id === eventId);
+      if (!ev) return;
+
+      const parallels = EVENTS.filter(other => {
+        if (other.civ === ev.civ) return false;
+        const overlap = Math.min(ev.end, other.end) - Math.max(ev.start, other.start);
+        return overlap > 0;
+      }).sort((a, b) => a.start - b.start);
+
+      const bookHtml = ev.bookNote
+        ? `<div class="modal-book-note"><strong>《苏美尔文明》阅读关联：</strong>${ev.bookNote}</div>`
+        : "";
+
+      const tagsHtml = (ev.tags || []).map(t => `<span class="tag">${t}</span>`).join("");
+
+      const parallelsHtml = parallels.length > 0
+        ? parallels.map(p => `
+            <div class="parallel-item" data-event-id="${p.id}" role="button" tabindex="0">
+              <div class="parallel-item-left">
+                <strong>${p.title}</strong>
+                <div class="parallel-item-sub">${p.shortYears} · ${p.summary}</div>
+              </div>
+              <span class="parallel-civ-tag ${p.civ}">${CIV_META[p.civ].name}</span>
+            </div>`).join("")
+        : `<div class="empty-col-note">暂无直接重叠词条</div>`;
+
+      modalBody.innerHTML = `
+        <span class="modal-civ-badge ${ev.civ}">${CIV_META[ev.civ].name} · ${CIV_META[ev.civ].en}</span>
+        <h2 class="modal-title" id="modalTitle">${ev.title}</h2>
+        <div class="modal-years">${ev.shortYears} · ${durationText(ev.start, ev.end)}</div>
+        ${bookHtml}
+        <p class="modal-desc">${ev.detail}</p>
+        <div class="era-tags">${tagsHtml}</div>
+        <div class="modal-section-label">同期横向对照（此时另两个文明在发生什么？）</div>
+        <div class="parallel-list">${parallelsHtml}</div>
+      `;
+
+      detailModal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function jumpToYearOnTimeline(year) {
+      state.selectedYear = year;
+      renderSlicer();
+
+      const bounds = RANGE_BOUNDS[state.range];
+      if (year < bounds.start || year > bounds.end) {
+        state.range = "all";
+        updateRangeButtons();
+        renderCurrentView();
+      }
+
+      if (state.mode === "matrix") {
+        const ep = EPOCHS.find(e => year >= e.start && year <= e.end) || EPOCHS[0];
+        state.highlightedEpochId = ep.id;
+        renderMatrix();
+        const el = document.getElementById(ep.id);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        updateLinearCursor();
+        const cursorLine = document.getElementById("linearCursorLine");
+        if (cursorLine) cursorLine.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function updateRangeButtons() {
+      document.querySelectorAll("#rangeFilters .pill-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.range === state.range);
+      });
+    }
+
+    function renderCurrentView() {
+      if (state.mode === "matrix") {
+        matrixViewEl.style.display = "block";
+        linearViewEl.classList.remove("active");
+        renderMatrix();
+      } else {
+        matrixViewEl.style.display = "none";
+        linearViewEl.classList.add("active");
+        renderLinear();
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    yearSlider.addEventListener("input", e => {
+      state.selectedYear = sliderPosToYear(e.target.value);
+      renderSlicer();
+    });
+
+    anchorChipsEl.addEventListener("click", e => {
+      const btn = e.target.closest(".anchor-chip");
+      if (!btn) return;
+      state.selectedYear = Number(btn.dataset.year);
+      renderSlicer();
+    });
+
+    document.getElementById("btnJumpTimeline").addEventListener("click", () => {
+      jumpToYearOnTimeline(state.selectedYear);
+    });
+
+    document.getElementById("insightsGrid").addEventListener("click", e => {
+      const card = e.target.closest(".insight-card");
+      if (!card) return;
+      jumpToYearOnTimeline(Number(card.dataset.jumpYear));
+    });
+
+    document.getElementById("btnToggleInsights").addEventListener("click", e => {
+      state.insightsOpen = !state.insightsOpen;
+      document.getElementById("insightsGrid").classList.toggle("collapsed", !state.insightsOpen);
+      e.target.textContent = state.insightsOpen ? "收起" : "展开";
+    });
+
+    document.getElementById("rangeFilters").addEventListener("click", e => {
+      const btn = e.target.closest(".pill-btn");
+      if (!btn) return;
+      state.range = btn.dataset.range;
+      state.highlightedEpochId = null;
+      updateRangeButtons();
+      renderCurrentView();
+    });
+
+    document.getElementById("btnModeMatrix").addEventListener("click", () => {
+      state.mode = "matrix";
+      document.getElementById("btnModeMatrix").classList.add("active");
+      document.getElementById("btnModeLinear").classList.remove("active");
+      renderCurrentView();
+    });
+
+    document.getElementById("btnModeLinear").addEventListener("click", () => {
+      state.mode = "linear";
+      document.getElementById("btnModeLinear").classList.add("active");
+      document.getElementById("btnModeMatrix").classList.remove("active");
+      renderCurrentView();
+    });
+
+    document.querySelectorAll(".zoom-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.zoom = Number(btn.dataset.zoom);
+        document.querySelectorAll(".zoom-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderLinear();
+      });
+    });
+
+    document.getElementById("civToggleBar").addEventListener("click", e => {
+      const btn = e.target.closest(".civ-toggle-btn");
+      if (!btn) return;
+      const civ = btn.dataset.civ;
+      const activeCount = Object.values(state.visibleCivs).filter(Boolean).length;
+      if (state.visibleCivs[civ] && activeCount === 1) return;
+      state.visibleCivs[civ] = !state.visibleCivs[civ];
+      btn.classList.toggle("active", state.visibleCivs[civ]);
+      btn.textContent = `${CIV_META[civ].name} ${state.visibleCivs[civ] ? "✓" : ""}`.trim();
+      renderMatrix();
+    });
+
+    searchInput.addEventListener("input", e => {
+      state.search = e.target.value;
+      searchClear.classList.toggle("visible", state.search.length > 0);
+      renderCurrentView();
+    });
+
+    searchClear.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      searchClear.classList.remove("visible");
+      renderCurrentView();
+      searchInput.focus();
+    });
+
+    document.addEventListener("click", e => {
+      const target = e.target.closest("[data-event-id]");
+      if (target) {
+        openDetailModal(target.dataset.eventId);
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && detailModal.classList.contains("open")) {
+        closeDetailModal();
+      } else if (e.key === "/" && document.activeElement !== searchInput && !detailModal.classList.contains("open")) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.eventId) {
+        e.preventDefault();
+        openDetailModal(document.activeElement.dataset.eventId);
+      }
+    });
+
+    document.getElementById("modalClose").addEventListener("click", closeDetailModal);
+    detailModal.addEventListener("click", e => {
+      if (e.target === detailModal) closeDetailModal();
+    });
+
+    renderSlicer();
+    renderCurrentView();
+  </script>
+</body>
+</html>

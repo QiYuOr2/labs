@@ -3,6 +3,7 @@ name: Build & Deploy Labs Apps to GitHub Pages
 # 发布 labs 下的前端应用到 GitHub Pages：
 # - apps/shinkansen -> /labs/apps/shinkansen/
 # - apps/lotr-companion -> /labs/apps/lotr-companion/
+# - apps/world-timeline -> /labs/apps/world-timeline/
 
 on:
   push:
@@ -10,6 +11,7 @@ on:
     paths:
       - "apps/shinkansen/**"
       - "apps/lotr-companion/**"
+      - "apps/world-timeline/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/pages.yml"
@@ -52,10 +54,11 @@ jobs:
       # 将各应用暂存到对应的子路径下再统一上传
       - name: Stage site
         run: |
-          mkdir -p _site/apps/shinkansen _site/apps/lotr-companion
+          mkdir -p _site/apps/shinkansen _site/apps/lotr-companion _site/apps/world-timeline
           cp -r apps/shinkansen/dist/. _site/apps/shinkansen/
           cp apps/lotr-companion/index.html _site/apps/lotr-companion/
           cp -r apps/lotr-companion/assets _site/apps/lotr-companion/
+          cp apps/world-timeline/index.html _site/apps/world-timeline/
           cat > _site/index.html <<'HTML'
           <!doctype html>
           <html lang="zh-CN">
@@ -77,6 +80,7 @@ jobs:
             <ul>
               <li><a href="./apps/shinkansen/">Shinkansen GPS 定位模拟脚本生成器</a></li>
               <li><a href="./apps/lotr-companion/">魔戒 · 阅读伴侣</a></li>
+              <li><a href="./apps/world-timeline/">三文明历史对照时间轴（两河流域 / 中国 / 日本）</a></li>
             </ul>
           </body>
           </html>
